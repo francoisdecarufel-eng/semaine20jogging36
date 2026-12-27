@@ -1,0 +1,3047 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Le Sentier des Flocons — Mathématiques 2e Cycle (PFEQ)</title>
+
+  <!-- Polices rondes et très lisibles pour élèves du primaire -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS pour la mise en page adaptative -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js pour les effets sonores cristallins (sans URLs audio externes) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    /* =====================================================================
+       VARIABLES & THÈME « FORÊT ENNEIGÉE » (STYLE JEU VIDÉO PREMIUM)
+       ===================================================================== */
+    :root {
+      --font-display: 'Fredoka', ui-rounded, system-ui, -apple-system, sans-serif;
+      --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+
+      /* Palette alpine hivernale */
+      --sky-top: #0b223d;
+      --sky-mid: #16406b;
+      --sky-horizon: #3c7ca8;
+      --snow-white: #f7fbff;
+      --ice-tint: #dff1ff;
+      --frost-border: rgba(255, 255, 255, 0.72);
+      --pine-deep: #0f4c45;
+      --pine-mid: #157a6e;
+      --pine-bright: #1ea896;
+      --amber-warm: #f59e0b;
+      --amber-deep: #b45309;
+      --amber-glow: #fcd34d;
+      --berry-err: #e11d48;
+      --berry-dark: #9f1239;
+      --ink-dark: #102a43;
+      --ink-muted: #486581;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-body);
+      color: var(--ink-dark);
+      overflow-x: hidden;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 45%, var(--sky-horizon) 78%, #b8ddf5 100%);
+      background-attachment: fixed;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+    }
+
+    /* Aurore boréale douce en arrière-plan */
+    .aurora {
+      position: fixed;
+      inset: -10% -20% auto -20%;
+      height: 55vh;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      background:
+        radial-gradient(ellipse 45% 60% at 22% 40%, rgba(45, 212, 191, 0.35), transparent 70%),
+        radial-gradient(ellipse 40% 55% at 72% 30%, rgba(125, 211, 252, 0.32), transparent 70%),
+        radial-gradient(ellipse 35% 45% at 50% 25%, rgba(167, 243, 208, 0.22), transparent 70%);
+      filter: blur(28px);
+      animation: auroraDrift 18s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDrift {
+      0% { transform: translateX(-3%) translateY(0) scale(1); }
+      100% { transform: translateX(4%) translateY(2%) scale(1.06); }
+    }
+
+    /* Scène SVG de montagnes et forêt de sapins */
+    .scenery-bg {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 44vh;
+      min-height: 220px;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    /* Canvas flocons d'ambiance & confettis */
+    #snowCanvas, #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    #snowCanvas { z-index: 2; }
+    #confettiCanvas { z-index: 60; }
+
+    /* Carte givrée (glassmorphism lumineux, contraste AAA) */
+    .frost-card {
+      background: linear-gradient(165deg, rgba(255, 255, 255, 0.94) 0%, rgba(239, 247, 255, 0.92) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow:
+        0 20px 45px rgba(8, 28, 54, 0.34),
+        0 6px 14px rgba(16, 42, 67, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 1);
+    }
+
+    /* Bandeau HUD glacé */
+    .frost-hud {
+      background: rgba(13, 39, 68, 0.68);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      box-shadow: 0 10px 26px rgba(5, 20, 38, 0.32);
+    }
+
+    /* Boîte visuelle SVG interne */
+    .visual-stage {
+      background: linear-gradient(180deg, #f0f8ff 0%, #ffffff 100%);
+      border: 2px solid #cbe2f7;
+      box-shadow: inset 0 2px 6px rgba(16, 42, 67, 0.06);
+    }
+
+    /* =====================================================================
+       BOUTONS TACTILES 3D (STYLE JEU VIDÉO)
+       ===================================================================== */
+    .btn-game {
+      font-family: var(--font-display);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      border-radius: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s cubic-bezier(.22,1,.36,1), box-shadow 0.12s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-game:focus-visible {
+      outline: 3px solid #fde047;
+      outline-offset: 3px;
+    }
+
+    .btn-game:active:not(:disabled) {
+      transform: translateY(4px);
+    }
+
+    .btn-game:disabled {
+      cursor: not-allowed;
+      opacity: 0.9;
+    }
+
+    /* Bouton principal Ambre (Chalet chaleureux) */
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+      color: #422006;
+      border: 2px solid #fef3c7;
+      box-shadow: 0 6px 0 #b45309, 0 12px 22px rgba(180, 83, 9, 0.35);
+    }
+    .btn-amber:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+      box-shadow: 0 7px 0 #b45309, 0 14px 26px rgba(180, 83, 9, 0.42);
+    }
+    .btn-amber:active:not(:disabled) {
+      box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(180, 83, 9, 0.3);
+    }
+
+    /* Bouton Sapin (Continuer / Valider) */
+    .btn-pine {
+      background: linear-gradient(180deg, #2dd4bf 0%, #0d9488 100%);
+      color: #ffffff;
+      border: 2px solid #99f6e4;
+      box-shadow: 0 6px 0 #115e59, 0 12px 22px rgba(15, 76, 69, 0.35);
+    }
+    .btn-pine:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 7px 0 #115e59, 0 14px 26px rgba(15, 76, 69, 0.4);
+    }
+    .btn-pine:active:not(:disabled) {
+      box-shadow: 0 2px 0 #115e59, 0 4px 10px rgba(15, 76, 69, 0.28);
+    }
+
+    /* Bouton Givre (Secondaire) */
+    .btn-frost {
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+      color: #0c4a6e;
+      border: 2px solid #bae6fd;
+      box-shadow: 0 4px 0 #7dd3fc, 0 6px 12px rgba(12, 74, 110, 0.14);
+    }
+    .btn-frost:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+      transform: translateY(-1px);
+    }
+    .btn-frost:active:not(:disabled) {
+      box-shadow: 0 1px 0 #7dd3fc;
+    }
+
+    /* Bouton Indice (Étoile polaire) */
+    .btn-hint {
+      background: linear-gradient(180deg, #ede9fe 0%, #ddd6fe 100%);
+      color: #4c1d95;
+      border: 2px solid #c4b5fd;
+      box-shadow: 0 4px 0 #8b5cf6;
+    }
+    .btn-hint:hover:not(:disabled) {
+      filter: brightness(1.03);
+      transform: translateY(-1px);
+    }
+    .btn-hint:active:not(:disabled) {
+      box-shadow: 0 1px 0 #8b5cf6;
+    }
+
+    /* Boutons de choix QCM (grands, tactiles, états clairs) */
+    .choice-btn {
+      font-family: var(--font-display);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      min-height: 64px;
+      padding: 0.75rem 1rem;
+      border-radius: 1.15rem;
+      background: linear-gradient(180deg, #ffffff 0%, #eef6ff 100%);
+      border: 2.5px solid #93c5fd;
+      color: #0c2d48;
+      box-shadow: 0 5px 0 #60a5fa, 0 8px 16px rgba(15, 45, 78, 0.12);
+      cursor: pointer;
+      transition: transform 0.12s cubic-bezier(.22,1,.36,1), box-shadow 0.12s ease, border-color 0.15s ease, background 0.15s ease, opacity 0.2s ease;
+    }
+
+    .choice-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+      border-color: #2563eb;
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 #3b82f6, 0 12px 22px rgba(37, 99, 235, 0.2);
+    }
+
+    .choice-btn:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #3b82f6;
+    }
+
+    .choice-btn:focus-visible {
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+    }
+
+    .choice-btn .choice-letter {
+      flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 0.75rem;
+      background: linear-gradient(180deg, #dbeafe 0%, #bfdbfe 100%);
+      color: #1e40af;
+      font-weight: 700;
+      font-size: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 0.85rem;
+      border: 1.5px solid #93c5fd;
+    }
+
+    /* États après validation */
+    .choice-btn.is-correct {
+      background: linear-gradient(180deg, #d1fae5 0%, #6ee7b7 100%) !important;
+      border-color: #059669 !important;
+      color: #064e3b !important;
+      box-shadow: 0 5px 0 #047857, 0 10px 20px rgba(5, 150, 105, 0.28) !important;
+      animation: popCorrect 0.42s cubic-bezier(.18,.89,.32,1.28);
+    }
+    .choice-btn.is-correct .choice-letter {
+      background: #059669;
+      color: #ffffff;
+      border-color: #047857;
+    }
+
+    .choice-btn.is-wrong {
+      background: linear-gradient(180deg, #ffe4e6 0%, #fda4af 100%) !important;
+      border-color: #e11d48 !important;
+      color: #881337 !important;
+      box-shadow: 0 5px 0 #be123c, 0 10px 18px rgba(225, 29, 72, 0.22) !important;
+      animation: shakeGentle 0.4s ease;
+    }
+    .choice-btn.is-wrong .choice-letter {
+      background: #e11d48;
+      color: #ffffff;
+      border-color: #be123c;
+    }
+
+    .choice-btn.is-dimmed {
+      opacity: 0.56;
+      filter: grayscale(0.2);
+    }
+
+    /* Sélecteurs de mode sur l'écran d'accueil */
+    .mode-pill {
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+    .mode-pill[data-active="true"] {
+      background: linear-gradient(180deg, #0d9488 0%, #0f766e 100%);
+      color: #ffffff;
+      border-color: #0f766e;
+      box-shadow: 0 4px 0 #115e59;
+    }
+    .mode-pill[data-active="false"] {
+      background: #f0f9ff;
+      color: #0c4a6e;
+      border-color: #bae6fd;
+      box-shadow: 0 3px 0 #cbd5e1;
+    }
+    .mode-pill:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Interrupteurs compacts (toggle) */
+    .toggle-pill {
+      transition: background 0.2s ease, border-color 0.2s ease;
+      cursor: pointer;
+    }
+
+    /* Animations ludiques */
+    @keyframes popCorrect {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shakeGentle {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      45% { transform: translateX(6px); }
+      70% { transform: translateX(-4px); }
+      90% { transform: translateX(2px); }
+    }
+
+    @keyframes cardEnter {
+      0% { opacity: 0; transform: translateY(14px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-card-enter {
+      animation: cardEnter 0.34s cubic-bezier(.22,1,.36,1) both;
+    }
+
+    @keyframes owlFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    .owl-float {
+      animation: owlFloat 3.4s ease-in-out infinite;
+    }
+
+    @keyframes pulseStar {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.16); }
+    }
+    .pulse-star {
+      animation: pulseStar 0.5s ease;
+    }
+
+    /* Barre de progression sentier */
+    .trail-fill {
+      background: linear-gradient(90deg, #38bdf8 0%, #2dd4bf 55%, #fbbf24 100%);
+      transition: width 0.5s cubic-bezier(.22,1,.36,1);
+    }
+
+    /* Empêcher le surlignage gênant et assurer lisibilité sur petit écran */
+    .no-select {
+      user-select: none;
+    }
+
+    /* Accessibilité préférences mouvement réduit */
+    @media (prefers-reduced-motion: reduce) {
+      .aurora, .owl-float, .animate-card-enter, .choice-btn.is-correct, .choice-btn.is-wrong {
+        animation: none !important;
+      }
+      .trail-fill { transition: none !important; }
+    }
+
+    /* Scrollbar douce pour la révision des erreurs */
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #e0f2fe; border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #7dd3fc; border-radius: 99px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- =====================================================================
+       DÉCOR HIVERNAL (AURORE + MONTAGNES + FORÊT ENNEIGÉE + NEIGE CANVAS)
+       ===================================================================== -->
+  <div class="aurora" aria-hidden="true"></div>
+
+  <!-- Étoiles subtiles dans le ciel nordique -->
+  <svg class="fixed inset-x-0 top-0 w-full h-[45vh] pointer-events-none z-0 opacity-75" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <circle cx="95" cy="48" r="2" fill="#fff" opacity="0.8"/>
+    <circle cx="185" cy="110" r="1.4" fill="#e0f2fe" opacity="0.7"/>
+    <circle cx="290" cy="42" r="2.2" fill="#fef08a" opacity="0.85"/>
+    <circle cx="420" cy="84" r="1.5" fill="#fff" opacity="0.6"/>
+    <circle cx="540" cy="36" r="2" fill="#fff" opacity="0.9"/>
+    <circle cx="660" cy="96" r="1.4" fill="#bae6fd" opacity="0.75"/>
+    <circle cx="770" cy="45" r="2.4" fill="#fff" opacity="0.85"/>
+    <circle cx="885" cy="115" r="1.6" fill="#fef9c3" opacity="0.8"/>
+    <circle cx="1010" cy="52" r="2" fill="#fff" opacity="0.9"/>
+    <circle cx="1115" cy="92" r="1.8" fill="#e0f2fe" opacity="0.7"/>
+    <!-- Lune douce -->
+    <g transform="translate(1035, 78)">
+      <circle cx="0" cy="0" r="32" fill="#fef9c3" opacity="0.16"/>
+      <circle cx="0" cy="0" r="20" fill="#fefce8"/>
+      <circle cx="7" cy="-5" r="17" fill="#0e2c4e"/>
+    </g>
+  </svg>
+
+  <!-- Paysage alpin vectoriel -->
+  <div class="scenery-bg" aria-hidden="true">
+    <svg class="w-full h-full" viewBox="0 0 1440 380" preserveAspectRatio="xMidYMax slice">
+      <!-- Montagnes lointaines -->
+      <polygon points="0,380 180,120 390,380" fill="#2b5d8a" opacity="0.65"/>
+      <polygon points="180,120 228,186 196,178 176,198 156,178 134,186" fill="#eef6ff" opacity="0.85"/>
+
+      <polygon points="280,380 540,85 810,380" fill="#234e77" opacity="0.75"/>
+      <polygon points="540,85 604,158 566,146 538,172 510,148 476,158" fill="#f7fbff" opacity="0.9"/>
+
+      <polygon points="690,380 960,110 1240,380" fill="#275680" opacity="0.68"/>
+      <polygon points="960,110 1018,170 982,162 958,184 934,164 900,170" fill="#eef6ff" opacity="0.88"/>
+
+      <polygon points="1090,380 1320,130 1440,260 1440,380" fill="#1e4469" opacity="0.78"/>
+      <polygon points="1320,130 1364,178 1335,172 1318,188 1296,174 1272,180" fill="#e6f2ff" opacity="0.85"/>
+
+      <!-- Collines enneigées -->
+      <path d="M0,295 Q240,220 520,280 T1060,255 T1440,285 L1440,380 L0,380 Z" fill="#cde7f9"/>
+      <path d="M0,320 Q360,265 720,315 T1440,290 L1440,380 L0,380 Z" fill="#eef7ff"/>
+
+      <!-- Petit chalet chaleureux à droite -->
+      <g transform="translate(1208, 224)">
+        <!-- Fumée douce -->
+        <circle cx="52" cy="-14" r="6" fill="#fff" opacity="0.55"/>
+        <circle cx="58" cy="-28" r="8" fill="#fff" opacity="0.4"/>
+        <!-- Cheminée -->
+        <rect x="44" y="-6" width="12" height="22" fill="#64748b" rx="2"/>
+        <!-- Murs bois -->
+        <rect x="10" y="24" width="58" height="36" fill="#7c4a2d" rx="2"/>
+        <!-- Toit enneigé -->
+        <polygon points="0,28 39,-2 78,28" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+        <!-- Porte -->
+        <rect x="20" y="38" width="14" height="22" fill="#451a03" rx="2"/>
+        <!-- Fenêtre illuminée chaude -->
+        <rect x="42" y="36" width="18" height="16" fill="#fde047" stroke="#451a03" stroke-width="2" rx="2"/>
+        <line x1="51" y1="36" x2="51" y2="52" stroke="#451a03" stroke-width="1.5"/>
+        <line x1="42" y1="44" x2="60" y2="44" stroke="#451a03" stroke-width="1.5"/>
+        <!-- Halo lumineux -->
+        <circle cx="51" cy="44" r="24" fill="#fde047" opacity="0.16"/>
+      </g>
+
+      <!-- Forêt de sapins enneigés (gauche) -->
+      <g transform="translate(36, 175)">
+        <rect x="33" y="135" width="14" height="28" fill="#5c3a21"/>
+        <polygon points="40,0 6,70 74,70" fill="#135d54"/>
+        <polygon points="40,0 24,34 40,28 56,34" fill="#f8fafc"/>
+        <polygon points="40,36 0,110 80,110" fill="#0f4c45"/>
+        <polygon points="40,36 19,75 38,67 61,75" fill="#f1f5f9"/>
+        <polygon points="40,70 -8,140 88,140" fill="#0b3b36"/>
+      </g>
+      <g transform="translate(132, 222) scale(0.75)">
+        <rect x="33" y="135" width="14" height="28" fill="#5c3a21"/>
+        <polygon points="40,0 6,70 74,70" fill="#19786b"/>
+        <polygon points="40,0 23,35 40,29 57,35" fill="#f8fafc"/>
+        <polygon points="40,38 0,112 80,112" fill="#125b51"/>
+        <polygon points="40,38 18,76 40,68 62,76" fill="#eef7ff"/>
+        <polygon points="40,72 -8,140 88,140" fill="#0f4c45"/>
+      </g>
+      <g transform="translate(215, 252) scale(0.55)">
+        <rect x="33" y="135" width="14" height="28" fill="#5c3a21"/>
+        <polygon points="40,0 6,70 74,70" fill="#157a6e"/>
+        <polygon points="40,0 22,36 40,30 58,36" fill="#f8fafc"/>
+        <polygon points="40,42 -4,122 84,122" fill="#0f4c45"/>
+      </g>
+
+      <!-- Sapins à droite -->
+      <g transform="translate(1328, 198) scale(0.9)">
+        <rect x="33" y="135" width="14" height="28" fill="#5c3a21"/>
+        <polygon points="40,0 6,70 74,70" fill="#135d54"/>
+        <polygon points="40,0 24,34 40,28 56,34" fill="#f8fafc"/>
+        <polygon points="40,36 0,110 80,110" fill="#0f4c45"/>
+        <polygon points="40,36 19,75 40,67 61,75" fill="#f1f5f9"/>
+        <polygon points="40,70 -8,140 88,140" fill="#0b3b36"/>
+      </g>
+      <g transform="translate(1118, 258) scale(0.52)">
+        <rect x="33" y="135" width="14" height="28" fill="#5c3a21"/>
+        <polygon points="40,0 6,70 74,70" fill="#19786b"/>
+        <polygon points="40,0 22,36 40,30 58,36" fill="#f8fafc"/>
+        <polygon points="40,42 -4,122 84,122" fill="#0f4c45"/>
+      </g>
+
+      <!-- Premier plan neige -->
+      <path d="M0,348 Q260,318 620,346 T1280,334 T1440,350 L1440,380 L0,380 Z" fill="#ffffff"/>
+    </svg>
+  </div>
+
+  <!-- Canvas flocons ambiants & confettis -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- =====================================================================
+       CONTENU PRINCIPAL CENTRÉ ET RESPONSIVE
+       ===================================================================== -->
+  <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-between px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- Zone de notifications légères (toast) -->
+    <div id="toast-container" aria-live="polite" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- =================================================================
+         ÉCRAN 1 : ACCUEIL & CONFIGURATION
+         ================================================================= -->
+    <section id="screen-menu" class="w-full max-w-2xl my-auto animate-card-enter">
+      <div class="frost-card rounded-3xl p-5 sm:p-8 text-center relative overflow-hidden">
+        <!-- Ruban PFEQ en haut -->
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-100 border border-sky-300 text-sky-900 font-display text-xs sm:text-sm font-semibold mb-4 shadow-sm">
+          <span>❄️</span>
+          <span>Mathématiques • 2e cycle (3e–4e année) • PFEQ</span>
+        </div>
+
+        <!-- Mascotte Harfang des neiges + Titre -->
+        <div class="flex flex-col items-center">
+          <div id="menu-owl-container" class="w-28 h-28 sm:w-32 sm:h-32 owl-float mb-2"></div>
+          <h1 class="font-display text-3xl sm:text-5xl font-bold text-slate-900 tracking-tight leading-tight">
+            Le Sentier des Flocons
+          </h1>
+          <p class="mt-2 text-slate-600 text-sm sm:text-base max-w-lg font-semibold">
+            Aide <span class="text-teal-700 font-bold">Harfang</span> à traverser la forêt enneigée jusqu'au chalet chaleureux en résolvant <span class="text-sky-800 font-bold">20 défis</span> sur les tables d'opérations&nbsp;!
+          </p>
+        </div>
+
+        <!-- Badges concepts PFEQ -->
+        <div class="flex flex-wrap justify-center gap-2 mt-4">
+          <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">+ / − (0 à 10)</span>
+          <span class="px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold">× / ÷ (0 à 10)</span>
+          <span class="px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Équivalences &amp; Termes manquants</span>
+        </div>
+
+        <!-- Choix du parcours -->
+        <div class="mt-6 text-left bg-sky-50/80 border border-sky-200 rounded-2xl p-4">
+          <p class="font-display text-sm font-semibold text-sky-950 mb-2.5 flex items-center gap-2">
+            <span>🧭</span>
+            <span>Choisis ton parcours (20 questions) :</span>
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" data-mode="mixed" data-active="true" class="mode-pill rounded-xl border-2 px-3 py-2.5 text-center font-display text-sm font-semibold">
+              🌲 Mélange complet
+              <span class="block font-sans text-[11px] opacity-85 font-semibold mt-0.5">+ − × ÷ et équivalences</span>
+            </button>
+            <button type="button" data-mode="addsub" data-active="false" class="mode-pill rounded-xl border-2 px-3 py-2.5 text-center font-display text-sm font-semibold">
+              ⛄ + et −
+              <span class="block font-sans text-[11px] opacity-85 font-semibold mt-0.5">Tables 0+0 à 10+10</span>
+            </button>
+            <button type="button" data-mode="muldiv" data-active="false" class="mode-pill rounded-xl border-2 px-3 py-2.5 text-center font-display text-sm font-semibold">
+              🦉 × et ÷
+              <span class="block font-sans text-[11px] opacity-85 font-semibold mt-0.5">Tables 0×0 à 10×10</span>
+            </button>
+          </div>
+
+          <!-- Options ludiques -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4 pt-3 border-t border-sky-200/80">
+            <button type="button" id="opt-visual" class="toggle-pill flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs sm:text-sm font-bold text-slate-700 hover:border-sky-400">
+              <span>📊 Modèles visuels</span>
+              <span id="opt-visual-state" class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px]">OUI</span>
+            </button>
+            <button type="button" id="opt-sound" class="toggle-pill flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs sm:text-sm font-bold text-slate-700 hover:border-sky-400">
+              <span>🔊 Effets sonores</span>
+              <span id="opt-sound-state" class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px]">OUI</span>
+            </button>
+            <button type="button" id="opt-timer" class="toggle-pill flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-sky-200 text-xs sm:text-sm font-bold text-slate-700 hover:border-sky-400">
+              <span>⏱️ Chronomètre</span>
+              <span id="opt-timer-state" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px]">OFF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bouton d'action principal + Meilleur score -->
+        <div class="mt-6 flex flex-col items-center gap-3">
+          <button type="button" id="btn-start" class="btn-game btn-amber w-full sm:w-auto px-10 py-4 text-lg sm:text-xl">
+            <span>🚀</span>
+            <span>Commencer l'aventure !</span>
+          </button>
+          <p id="menu-best-score" class="text-xs sm:text-sm font-bold text-slate-600 hidden"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         ÉCRAN 2 : ACTIVITÉ INTERACTIVE (QCM 20 QUESTIONS)
+         ================================================================= -->
+    <section id="screen-game" class="w-full max-w-4xl hidden flex-col gap-3 sm:gap-4 my-auto">
+
+      <!-- HUD SUPÉRIEUR : Progression + Score + Série + Contrôles -->
+      <header class="frost-hud rounded-2xl px-3.5 py-2.5 sm:px-5 sm:py-3 text-white">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Compteur & Score -->
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-white/15 px-3 py-1 rounded-xl font-display text-sm sm:text-base font-semibold">
+              <span>📍</span>
+              <span id="hud-qcount">1 / 20</span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-emerald-500/30 border border-emerald-300/40 px-3 py-1 rounded-xl font-display text-sm sm:text-base font-semibold" title="Bonnes réponses">
+              <span>⭐</span>
+              <span id="hud-score">0</span>
+            </div>
+            <div id="hud-points-pill" class="hidden sm:flex items-center gap-1.5 bg-amber-400/25 border border-amber-300/40 px-3 py-1 rounded-xl font-display text-sm font-semibold" title="Points d'exploration (bonus série & sans indice)">
+              <span>❄️</span>
+              <span id="hud-points">0 pts</span>
+            </div>
+            <div id="hud-streak-pill" class="hidden items-center gap-1 bg-orange-500/40 border border-orange-300/50 px-2.5 py-1 rounded-xl font-display text-xs sm:text-sm font-semibold">
+              <span>🔥</span>
+              <span id="hud-streak">0</span>
+            </div>
+            <div id="hud-timer-pill" class="hidden items-center gap-1.5 bg-sky-400/25 border border-sky-200/40 px-2.5 py-1 rounded-xl font-display text-xs sm:text-sm font-semibold tabular-nums">
+              <span>⏱️</span>
+              <span id="hud-timer">00:00</span>
+            </div>
+          </div>
+
+          <!-- Boutons utilitaires -->
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" id="btn-toggle-visual-game" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition flex items-center gap-1" title="Afficher ou masquer le modèle visuel">
+              <span>📊</span>
+              <span class="hidden md:inline">Visuel</span>
+            </button>
+            <button type="button" id="btn-toggle-sound-game" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition" aria-label="Activer ou couper le son" title="Son">
+              <span id="hud-sound-icon">🔊</span>
+            </button>
+            <button type="button" id="btn-restart-game" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-400/25 hover:bg-amber-400/40 border border-amber-300/40 text-xs font-bold transition flex items-center gap-1" title="Recommencer">
+              <span>🔄</span>
+              <span class="hidden sm:inline">Recommencer</span>
+            </button>
+            <button type="button" id="btn-home-game" class="p-2 sm:px-2.5 sm:py-1.5 rounded-xl bg-white/10 hover:bg-white/25 border border-white/20 text-xs font-bold transition" aria-label="Retour à l'accueil" title="Accueil">
+              🏠
+            </button>
+          </div>
+        </div>
+
+        <!-- Barre de progression du sentier vers le chalet -->
+        <div class="mt-2.5 relative">
+          <div class="flex items-center gap-2">
+            <span class="text-sm" aria-hidden="true">🌲</span>
+            <div class="flex-1 h-3.5 bg-slate-900/50 rounded-full overflow-hidden border border-white/20 p-[2px]">
+              <div id="progress-bar-fill" class="trail-fill h-full rounded-full" style="width: 5%;"></div>
+            </div>
+            <span class="text-sm" aria-hidden="true">🏡</span>
+          </div>
+          <!-- Jalons discrets -->
+          <div id="progress-dots" class="flex justify-between px-6 mt-1" aria-hidden="true"></div>
+        </div>
+      </header>
+
+      <!-- CARTE PRINCIPALE DE LA QUESTION -->
+      <article id="question-card" class="frost-card rounded-3xl p-4 sm:p-6 md:p-7 animate-card-enter">
+        <!-- En-tête de la question : Catégorie + Difficulté + Indice -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="q-category-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-900 font-display text-xs sm:text-sm font-semibold">
+              Multiplication
+            </span>
+            <span id="q-type-badge" class="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold">
+              Calcul direct
+            </span>
+          </div>
+          <button type="button" id="btn-hint" class="btn-game btn-hint px-3.5 py-1.5 text-xs sm:text-sm">
+            <span>💡</span>
+            <span id="btn-hint-label">Indice</span>
+          </button>
+        </div>
+
+        <!-- Bulle mascotte Harfang + Énoncé clair -->
+        <div class="flex items-center gap-3 sm:gap-4 mb-3">
+          <div id="game-owl-container" class="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 owl-float"></div>
+          <div class="flex-1 min-w-0">
+            <p id="q-instruction" class="text-slate-600 text-xs sm:text-sm font-bold mb-1">
+              Trouve le résultat de cette opération :
+            </p>
+            <div id="q-prompt" class="font-display text-2xl sm:text-4xl font-bold text-slate-900 leading-tight break-words">
+              <!-- Ex: 7 × 6 = ? -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Boîte d'indice (masquée jusqu'au clic) -->
+        <div id="hint-box" class="hidden mb-4 rounded-2xl bg-violet-50 border-2 border-violet-200 px-4 py-3 text-violet-950 animate-card-enter">
+          <div class="flex items-start gap-2.5">
+            <span class="text-xl flex-shrink-0">🦉</span>
+            <div>
+              <p class="font-display text-xs sm:text-sm font-semibold text-violet-800 uppercase tracking-wide">Stratégie de calcul mental</p>
+              <p id="hint-text" class="text-sm sm:text-base font-bold leading-snug mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Support Visuel SVG complet (Droite numérique, Boîtes de 10, Disposition rectangulaire, Groupes égaux, Balance) -->
+        <div id="visual-wrapper" class="visual-stage rounded-2xl p-2.5 sm:p-4 mb-4 flex items-center justify-center overflow-hidden">
+          <div id="visual-svg-container" class="w-full flex items-center justify-center"></div>
+        </div>
+
+        <!-- Grille des 4 choix de réponses (QCM interactif) -->
+        <div id="choices-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5" role="group" aria-label="Choix de réponses">
+          <!-- Injecté dynamiquement -->
+        </div>
+
+        <!-- Zone de raccourci clavier subtile sur ordinateur -->
+        <p id="keyboard-tip" class="hidden md:block text-center text-[11px] font-bold text-slate-400 mt-3 no-select">
+          Astuce clavier : touches <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600">1</kbd>–<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600">4</kbd> pour répondre • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600">H</kbd> pour un indice • <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-600">Entrée</kbd> pour continuer
+        </p>
+
+        <!-- Panneau de rétroaction immédiate (affiché après réponse) -->
+        <div id="feedback-panel" class="hidden mt-4 rounded-2xl border-2 p-4 animate-card-enter" aria-live="polite">
+          <div class="flex flex-col md:flex-row md:items-center gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-1">
+                <span id="fb-icon" class="text-2xl"></span>
+                <h2 id="fb-title" class="font-display text-lg sm:text-xl font-bold"></h2>
+                <span id="fb-points-badge" class="hidden ml-auto px-2.5 py-0.5 rounded-full text-xs font-display font-semibold"></span>
+              </div>
+              <p id="fb-explanation" class="text-sm sm:text-base font-bold leading-snug"></p>
+            </div>
+
+            <!-- Triangle SVG de la famille d'opérations -->
+            <div id="fb-family-container" class="flex-shrink-0 w-full md:w-64 bg-white/85 rounded-xl border border-slate-200/80 p-2 flex items-center justify-center"></div>
+          </div>
+
+          <div class="mt-4 flex justify-end">
+            <button type="button" id="btn-next" class="btn-game btn-pine w-full sm:w-auto px-7 py-3 text-base sm:text-lg">
+              <span id="btn-next-label">Question suivante</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- =================================================================
+         ÉCRAN 3 : BILAN, MAÎTRISE PFEQ & RÉVISION DES ERREURS
+         ================================================================= -->
+    <section id="screen-results" class="w-full max-w-3xl hidden my-auto animate-card-enter">
+      <div class="frost-card rounded-3xl p-5 sm:p-8 text-center">
+        <!-- Badge de mode -->
+        <div id="res-mode-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-sky-100 border border-sky-300 text-sky-900 font-display text-xs sm:text-sm font-semibold mb-3">
+          Aventure terminée !
+        </div>
+
+        <!-- Mascotte en fête + Étoiles -->
+        <div class="flex flex-col items-center">
+          <div id="res-owl-container" class="w-28 h-28 sm:w-32 sm:h-32 owl-float"></div>
+          <div id="res-stars" class="flex items-center justify-center gap-2 text-4xl sm:text-5xl my-2" aria-label="Étoiles obtenues"></div>
+          <h2 id="res-title" class="font-display text-2xl sm:text-4xl font-bold text-slate-900"></h2>
+          <p id="res-subtitle" class="mt-1 text-slate-600 text-sm sm:text-base font-bold max-w-xl"></p>
+        </div>
+
+        <!-- Statistiques principales -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+          <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3">
+            <p class="text-xs font-bold text-emerald-700 uppercase">Score</p>
+            <p id="res-score" class="font-display text-2xl sm:text-3xl font-bold text-emerald-900 mt-0.5">0/20</p>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3">
+            <p class="text-xs font-bold text-amber-700 uppercase">Flocons-pts</p>
+            <p id="res-points" class="font-display text-2xl sm:text-3xl font-bold text-amber-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-orange-50 border-2 border-orange-200 rounded-2xl p-3">
+            <p class="text-xs font-bold text-orange-700 uppercase">Meilleure série</p>
+            <p id="res-streak" class="font-display text-2xl sm:text-3xl font-bold text-orange-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3">
+            <p class="text-xs font-bold text-sky-700 uppercase">Temps / Indices</p>
+            <p id="res-time-hints" class="font-display text-lg sm:text-xl font-bold text-sky-900 mt-1.5">00:00</p>
+          </div>
+        </div>
+
+        <!-- Bilan par concept PFEQ -->
+        <div class="mt-6 text-left bg-sky-50/90 border border-sky-200 rounded-2xl p-4 sm:p-5">
+          <h3 class="font-display text-base sm:text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
+            <span>📈</span>
+            <span>Ton bilan par notion PFEQ</span>
+          </h3>
+          <div id="res-mastery-bars" class="space-y-3"></div>
+        </div>
+
+        <!-- Journal des erreurs (si au moins 1 erreur) -->
+        <div id="res-mistakes-section" class="hidden mt-5 text-left">
+          <button type="button" id="btn-toggle-mistakes" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-900 font-display font-semibold text-sm sm:text-base transition">
+            <span id="res-mistakes-title">🔎 Revoir les questions à pratiquer</span>
+            <span id="res-mistakes-chevron">▼</span>
+          </button>
+          <div id="res-mistakes-list" class="hidden mt-2 space-y-2.5 max-h-64 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <!-- Actions finales -->
+        <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button type="button" id="btn-retry-mistakes" class="hidden btn-game btn-pine w-full sm:w-auto px-6 py-3.5 text-base">
+            <span>🎯</span>
+            <span id="btn-retry-mistakes-label">Pratiquer mes erreurs</span>
+          </button>
+          <button type="button" id="btn-play-again" class="btn-game btn-amber w-full sm:w-auto px-7 py-3.5 text-base">
+            <span>🔄</span>
+            <span>Recommencer (20 nouvelles questions)</span>
+          </button>
+          <button type="button" id="btn-back-menu" class="btn-game btn-frost w-full sm:w-auto px-6 py-3.5 text-base">
+            <span>🏠</span>
+            <span>Accueil</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pied de page discret -->
+    <footer class="w-full text-center text-[11px] sm:text-xs font-semibold text-sky-950/75 mt-4 py-1 drop-shadow-sm select-none">
+      Le Sentier des Flocons • Activité interactive alignée sur le PFEQ (2e cycle du primaire)
+    </footer>
+  </main>
+
+  <!-- =====================================================================
+       MODALE DE CONFIRMATION INTERNE (SANS alert() NI confirm())
+       ===================================================================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="frost-card rounded-3xl p-6 max-w-sm w-full text-center animate-card-enter">
+      <div class="text-4xl mb-2">🦉</div>
+      <h3 id="modal-title" class="font-display text-xl font-bold text-slate-900">Recommencer la partie ?</h3>
+      <p id="modal-desc" class="text-sm font-bold text-slate-600 mt-1.5">Ta progression actuelle sera réinitialisée avec 20 nouvelles questions.</p>
+      <div class="flex gap-3 mt-5">
+        <button type="button" id="modal-cancel" class="btn-game btn-frost flex-1 py-2.5 text-sm">Annuler</button>
+        <button type="button" id="modal-ok" class="btn-game btn-amber flex-1 py-2.5 text-sm">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MOTEUR JAVASCRIPT COMPLET, RIGOUREUX & ANTI-CRASH
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* -------------------------------------------------------------------
+         1. UTILITAIRES GÉNÉRAUX
+         ------------------------------------------------------------------- */
+      const $ = (id) => document.getElementById(id);
+      const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+      const pick = (arr) => arr[randInt(0, arr.length - 1)];
+
+      /** Mélange Fisher-Yates (non mutatif) */
+      function shuffle(list) {
+        const arr = list.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      /** Formatage MM:SS */
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      /** Échapper HTML de sécurité */
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      /** Toast discret non bloquant */
+      function showToast(msg, tone = 'info') {
+        const box = $('toast-container');
+        if (!box) return;
+        const el = document.createElement('div');
+        const colorMap = {
+          info: 'bg-sky-900/90 text-white border-sky-300/60',
+          success: 'bg-emerald-700/95 text-white border-emerald-300/70',
+          warn: 'bg-amber-600/95 text-white border-amber-200/70'
+        };
+        el.className = `px-4 py-2 rounded-2xl border shadow-lg font-display text-sm font-semibold transition-all duration-300 opacity-0 translate-y-[-6px] ${colorMap[tone] || colorMap.info}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        requestAnimationFrame(() => {
+          el.classList.remove('opacity-0', 'translate-y-[-6px]');
+        });
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-[-6px]');
+          setTimeout(() => el.remove(), 320);
+        }, 2300);
+      }
+
+      /* -------------------------------------------------------------------
+         2. SYSTÈME AUDIO (TONE.JS + REPLI WEB AUDIO API, ZÉRO URL EXTERNE)
+         ------------------------------------------------------------------- */
+      const AudioFX = (() => {
+        let enabled = true;
+        let initialized = false;
+        let toneSynth = null;
+        let webCtx = null;
+
+        function ensureReady() {
+          if (!enabled) return false;
+          try {
+            if (typeof Tone !== 'undefined') {
+              if (!initialized) {
+                toneSynth = new Tone.PolySynth(Tone.Synth, {
+                  oscillator: { type: 'triangle' },
+                  envelope: { attack: 0.015, decay: 0.14, sustain: 0.08, release: 0.45 }
+                }).toDestination();
+                toneSynth.volume.value = -10;
+                initialized = true;
+              }
+              if (Tone.context && Tone.context.state !== 'running') {
+                Tone.start().catch(() => {});
+              }
+              return true;
+            }
+          } catch (_) {
+            // Repli silencieux sur Web Audio API
+          }
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return false;
+            if (!webCtx) webCtx = new Ctx();
+            if (webCtx.state === 'suspended') webCtx.resume().catch(() => {});
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        function playNotes(notes) {
+          if (!enabled || !ensureReady()) return;
+          try {
+            if (toneSynth && typeof Tone !== 'undefined') {
+              const now = Tone.now();
+              notes.forEach(({ note, offset, dur }) => {
+                toneSynth.triggerAttackRelease(note, dur, now + offset);
+              });
+              return;
+            }
+          } catch (_) { /* continue fallback */ }
+
+          try {
+            if (!webCtx) return;
+            const freqMap = {
+              C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+              C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99, A5: 880.00, C6: 1046.50,
+              Eb4: 311.13, Bb3: 233.08, F5: 698.46
+            };
+            const now = webCtx.currentTime;
+            notes.forEach(({ note, offset, dur }) => {
+              const f = freqMap[note];
+              if (!f) return;
+              const osc = webCtx.createOscillator();
+              const gain = webCtx.createGain();
+              osc.type = 'triangle';
+              osc.frequency.value = f;
+              gain.gain.setValueAtTime(0.001, now + offset);
+              gain.gain.linearRampToValueAtTime(0.11, now + offset + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+              osc.connect(gain);
+              gain.connect(webCtx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.03);
+            });
+          } catch (_) { /* ignore */ }
+        }
+
+        return {
+          setEnabled(v) { enabled = Boolean(v); },
+          isEnabled() { return enabled; },
+          unlock() { ensureReady(); },
+          click() { playNotes([{ note: 'G5', offset: 0, dur: 0.06 }]); },
+          hint() { playNotes([{ note: 'E5', offset: 0, dur: 0.14 }, { note: 'A5', offset: 0.09, dur: 0.25 }]); },
+          correct(streak = 1) {
+            if (streak >= 5) {
+              playNotes([
+                { note: 'C5', offset: 0, dur: 0.12 },
+                { note: 'E5', offset: 0.07, dur: 0.12 },
+                { note: 'G5', offset: 0.14, dur: 0.14 },
+                { note: 'C6', offset: 0.22, dur: 0.36 }
+              ]);
+            } else {
+              playNotes([
+                { note: 'C5', offset: 0, dur: 0.11 },
+                { note: 'E5', offset: 0.08, dur: 0.12 },
+                { note: 'G5', offset: 0.16, dur: 0.28 }
+              ]);
+            }
+          },
+          wrong() {
+            playNotes([
+              { note: 'Eb4', offset: 0, dur: 0.16 },
+              { note: 'Bb3', offset: 0.14, dur: 0.28 }
+            ]);
+          },
+          victory() {
+            playNotes([
+              { note: 'C5', offset: 0, dur: 0.14 },
+              { note: 'E5', offset: 0.11, dur: 0.14 },
+              { note: 'G5', offset: 0.22, dur: 0.14 },
+              { note: 'A5', offset: 0.34, dur: 0.14 },
+              { note: 'G5', offset: 0.46, dur: 0.14 },
+              { note: 'C6', offset: 0.58, dur: 0.55 }
+            ]);
+          }
+        };
+      })();
+
+      /* -------------------------------------------------------------------
+         3. PARTICULES : FLOCONS D'AMBIANCE + CONFETTIS FESTIFS
+         ------------------------------------------------------------------- */
+      const Particles = (() => {
+        const snowCanvas = $('snowCanvas');
+        const confCanvas = $('confettiCanvas');
+        const sCtx = snowCanvas.getContext('2d');
+        const cCtx = confCanvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let flakes = [];
+        let confetti = [];
+        let rafId = null;
+        let lastTs = 0;
+
+        function resize() {
+          try {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            [snowCanvas, confCanvas].forEach((cvs) => {
+              cvs.width = Math.floor(width * dpr);
+              cvs.height = Math.floor(height * dpr);
+              cvs.style.width = `${width}px`;
+              cvs.style.height = `${height}px`;
+            });
+            sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const count = Math.min(72, Math.max(28, Math.floor(width / 22)));
+            flakes = Array.from({ length: count }, () => ({
+              x: Math.random() * width,
+              y: Math.random() * height,
+              r: 1.5 + Math.random() * 3.4,
+              vy: 18 + Math.random() * 32,
+              swayAmp: 12 + Math.random() * 20,
+              swaySpd: 0.5 + Math.random() * 1.1,
+              phase: Math.random() * Math.PI * 2,
+              alpha: 0.4 + Math.random() * 0.55
+            }));
+          } catch (_) { /* ignore */ }
+        }
+
+        function burst(count = 42, originY = 0.25) {
+          const colors = ['#fbbf24', '#38bdf8', '#2dd4bf', '#ffffff', '#f472b6', '#a7f3d0', '#fde047'];
+          const originX = width * 0.5;
+          const startY = height * originY;
+          for (let i = 0; i < count; i++) {
+            const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+            const speed = 180 + Math.random() * 420;
+            confetti.push({
+              x: originX + (Math.random() - 0.5) * (width * 0.35),
+              y: startY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 60,
+              w: 6 + Math.random() * 7,
+              h: 4 + Math.random() * 5,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 10,
+              color: pick(colors),
+              life: 1.8 + Math.random() * 1.4,
+              age: 0,
+              shape: Math.random() > 0.35 ? 'rect' : 'circle'
+            });
+          }
+        }
+
+        function bigCelebration() {
+          burst(65, 0.28);
+          setTimeout(() => burst(55, 0.2), 360);
+          setTimeout(() => burst(50, 0.3), 760);
+        }
+
+        function step(ts) {
+          const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+          lastTs = ts;
+
+          // Neige
+          sCtx.clearRect(0, 0, width, height);
+          const t = ts / 1000;
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.y += f.vy * dt;
+            const drawX = f.x + Math.sin(t * f.swaySpd + f.phase) * f.swayAmp;
+            if (f.y > height + 10) {
+              f.y = -10;
+              f.x = Math.random() * width;
+            }
+            sCtx.beginPath();
+            sCtx.arc(drawX, f.y, f.r, 0, Math.PI * 2);
+            sCtx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+            sCtx.fill();
+          }
+
+          // Confettis
+          if (confetti.length > 0) {
+            cCtx.clearRect(0, 0, width, height);
+            for (let i = confetti.length - 1; i >= 0; i--) {
+              const p = confetti[i];
+              p.age += dt;
+              if (p.age >= p.life || p.y > height + 30) {
+                confetti.splice(i, 1);
+                continue;
+              }
+              p.vy += 490 * dt;
+              p.vx *= (1 - 0.8 * dt);
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+              p.rot += p.vrot * dt;
+              const fade = Math.max(0, 1 - Math.pow(p.age / p.life, 2));
+              cCtx.save();
+              cCtx.globalAlpha = fade;
+              cCtx.translate(p.x, p.y);
+              cCtx.rotate(p.rot);
+              cCtx.fillStyle = p.color;
+              if (p.shape === 'rect') {
+                cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              } else {
+                cCtx.beginPath();
+                cCtx.arc(0, 0, p.w * 0.45, 0, Math.PI * 2);
+                cCtx.fill();
+              }
+              cCtx.restore();
+            }
+          } else {
+            cCtx.clearRect(0, 0, width, height);
+          }
+
+          rafId = requestAnimationFrame(step);
+        }
+
+        return {
+          start() {
+            resize();
+            window.addEventListener('resize', resize);
+            if (!rafId) rafId = requestAnimationFrame(step);
+          },
+          burst,
+          bigCelebration
+        };
+      })();
+
+      /* -------------------------------------------------------------------
+         4. MASCOTTE VECTORIELLE : HARFANG DES NEIGES (EMBLÈME QUÉBÉCOIS)
+         ------------------------------------------------------------------- */
+      function renderOwlSVG(mood = 'idle') {
+        const isHappy = mood === 'happy' || mood === 'celebrate';
+        const isSad = mood === 'sad';
+        const isThinking = mood === 'thinking';
+
+        const eyes = isHappy
+          ? `
+            <path d="M35,51 Q43,43 51,51" stroke="#0f172a" stroke-width="4" stroke-linecap="round" fill="none"/>
+            <path d="M69,51 Q77,43 85,51" stroke="#0f172a" stroke-width="4" stroke-linecap="round" fill="none"/>
+          `
+          : isSad
+            ? `
+              <circle cx="43" cy="51" r="9" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="43" cy="53" r="4.8" fill="#0f172a"/>
+              <circle cx="45" cy="51" r="1.8" fill="#fff"/>
+              <circle cx="77" cy="51" r="9" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="77" cy="53" r="4.8" fill="#0f172a"/>
+              <circle cx="79" cy="51" r="1.8" fill="#fff"/>
+              <path d="M33,40 L51,44" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+              <path d="M87,40 L69,44" stroke="#334155" stroke-width="3" stroke-linecap="round"/>
+            `
+            : `
+              <circle cx="43" cy="50" r="9.5" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="${isThinking ? 45 : 43}" cy="${isThinking ? 47 : 50}" r="5" fill="#0f172a"/>
+              <circle cx="${isThinking ? 47 : 45}" cy="${isThinking ? 45 : 48}" r="1.9" fill="#fff"/>
+              <circle cx="77" cy="50" r="9.5" fill="#fde047" stroke="#1e293b" stroke-width="2"/>
+              <circle cx="${isThinking ? 79 : 77}" cy="${isThinking ? 47 : 50}" r="5" fill="#0f172a"/>
+              <circle cx="${isThinking ? 81 : 79}" cy="${isThinking ? 45 : 48}" r="1.9" fill="#fff"/>
+            `;
+
+        const wings = isHappy
+          ? `
+            <path d="M18,74 Q2,54 16,38 Q28,54 27,76 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+            <path d="M102,74 Q118,54 104,38 Q92,54 93,76 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+          `
+          : `
+            <ellipse cx="22" cy="80" rx="11" ry="20" transform="rotate(14 22 80)" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+            <ellipse cx="98" cy="80" rx="11" ry="20" transform="rotate(-14 98 80)" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+          `;
+
+        const extra = mood === 'celebrate'
+          ? `
+            <!-- Petite couronne d'étoile -->
+            <polygon points="44,18 52,5 60,15 68,5 76,18" fill="#fbbf24" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+            <circle cx="60" cy="14" r="2.6" fill="#fef3c7"/>
+          `
+          : isThinking
+            ? `<text x="95" y="25" font-family="Fredoka, sans-serif" font-size="22" font-weight="700" fill="#7c3aed">?</text>`
+            : `<!-- Pompon bonnet d'hiver -->
+               <path d="M35,28 Q60,2 85,28 Z" fill="#0d9488" stroke="#115e59" stroke-width="2"/>
+               <rect x="33" y="24" width="54" height="9" rx="4.5" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+               <circle cx="60" cy="9" r="7" fill="#fbbf24" stroke="#b45309" stroke-width="1.5"/>`;
+
+        return `
+          <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md" role="img" aria-label="Harfang des neiges">
+            <!-- Ombre douce -->
+            <ellipse cx="60" cy="112" rx="34" ry="6" fill="#0f2942" opacity="0.16"/>
+            <!-- Ailes -->
+            ${wings}
+            <!-- Pattes -->
+            <ellipse cx="48" cy="108" rx="8" ry="4.5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+            <ellipse cx="72" cy="108" rx="8" ry="4.5" fill="#f59e0b" stroke="#b45309" stroke-width="1.5"/>
+            <!-- Corps blanc duveteux -->
+            <ellipse cx="60" cy="70" rx="39" ry="40" fill="#ffffff" stroke="#64748b" stroke-width="2.5"/>
+            <!-- Petites plumes mouchetées du Harfang -->
+            <path d="M40,84 Q43,87 46,84 M56,90 Q60,94 64,90 M74,84 Q77,87 80,84 M48,96 Q51,99 54,96 M66,96 Q69,99 72,96" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <!-- Visage -->
+            <ellipse cx="60" cy="51" rx="29" ry="22" fill="#f8fafc"/>
+            <!-- Joues rosées -->
+            <circle cx="33" cy="60" r="4.5" fill="#fda4af" opacity="0.55"/>
+            <circle cx="87" cy="60" r="4.5" fill="#fda4af" opacity="0.55"/>
+            <!-- Yeux expressifs -->
+            ${eyes}
+            <!-- Bec -->
+            <polygon points="54,57 66,57 60,68" fill="#1e293b"/>
+            <!-- Écharpe rouge chaleureuse -->
+            <path d="M29,72 Q60,84 91,72 L91,82 Q60,94 29,82 Z" fill="#e11d48" stroke="#9f1239" stroke-width="1.8"/>
+            <rect x="69" y="79" width="13" height="22" rx="4" fill="#be123c" stroke="#881337" stroke-width="1.6"/>
+            <line x1="70" y1="86" x2="81" y2="86" stroke="#fda4af" stroke-width="2.5"/>
+            <line x1="70" y1="93" x2="81" y2="93" stroke="#fda4af" stroke-width="2.5"/>
+            <!-- Bonnet ou couronne -->
+            ${extra}
+          </svg>
+        `;
+      }
+
+      /* -------------------------------------------------------------------
+         5. MOTEUR DE SUPPORTS VISUELS SVG (EXACTITUDE & LISIBILITÉ 100%)
+         ------------------------------------------------------------------- */
+      const VisualModels = {
+
+        /**
+         * Droite numérique graduée complète (0 à 20)
+         * Inclut : Titre, axe identifié, graduations exactes, flèches proportionnelles, légende claire.
+         */
+        renderNumberLine(spec, revealed) {
+          const { op, start, jump, end, missingRole } = spec;
+          // Échelle exacte de 0 à 20
+          const maxVal = 20;
+          const x0 = 36;
+          const x1 = 564;
+          const step = (x1 - x0) / maxVal;
+          const axisY = 108;
+          const toX = (n) => x0 + n * step;
+
+          let ticks = '';
+          for (let i = 0; i <= maxVal; i++) {
+            const x = toX(i);
+            const major = i % 5 === 0;
+            const hideLabel = !revealed && missingRole === 'end' && i === end;
+            const tickH = major ? 11 : 6;
+            ticks += `<line x1="${x}" y1="${axisY - tickH / 2}" x2="${x}" y2="${axisY + tickH / 2 + 3}" stroke="${major ? '#0f2942' : '#64748b'}" stroke-width="${major ? 2.4 : 1.4}"/>`;
+            if (hideLabel) {
+              ticks += `<circle cx="${x}" cy="${axisY + 23}" r="11" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>`;
+              ticks += `<text x="${x}" y="${axisY + 28}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#b45309">?</text>`;
+            } else {
+              ticks += `<text x="${x}" y="${axisY + 26}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${major ? 14 : 11.5}" font-weight="${major ? 700 : 600}" fill="${major ? '#0c2d48' : '#334155'}">${i}</text>`;
+            }
+          }
+
+          // Valeurs affichées sur l'arc / les points selon l'état (anti-spoiler avant validation)
+          const showStartTxt = (revealed || missingRole !== 'start') ? start : '?';
+          const showJumpTxt = (revealed || missingRole !== 'jump')
+            ? (op === '+' ? `+${jump}` : `−${jump}`)
+            : (op === '+' ? '+ ?' : '− ?');
+          const showEndTxt = (revealed || missingRole !== 'end') ? end : '?';
+
+          const sx = toX(start);
+          const ex = toX(end);
+          const arcColor = op === '+' ? '#0d9488' : '#e11d48';
+          const markerId = op === '+' ? 'arrow-add' : 'arrow-sub';
+
+          let jumpPath = '';
+          if (jump === 0) {
+            jumpPath = `
+              <path d="M ${sx - 5},${axisY - 8} C ${sx - 18},${axisY - 46} ${sx + 18},${axisY - 46} ${sx + 5},${axisY - 10}"
+                fill="none" stroke="${arcColor}" stroke-width="3.2" stroke-linecap="round" marker-end="url(#${markerId})"/>
+              <rect x="${sx - 23}" y="${axisY - 62}" width="46" height="22" rx="11" fill="#ffffff" stroke="${arcColor}" stroke-width="2"/>
+              <text x="${sx}" y="${axisY - 46}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13.5" font-weight="700" fill="${arcColor}">${showJumpTxt}</text>
+            `;
+          } else {
+            const midX = (sx + ex) / 2;
+            const arcLift = Math.min(64, 30 + Math.abs(jump) * 3.1);
+            const ctrlY = axisY - arcLift;
+            const peakY = (axisY - 8) * 0.5 + ctrlY * 0.5;
+            jumpPath = `
+              <path d="M ${sx},${axisY - 8} Q ${midX},${ctrlY} ${ex},${axisY - 11}"
+                fill="none" stroke="${arcColor}" stroke-width="3.2" stroke-linecap="round" marker-end="url(#${markerId})"/>
+              <rect x="${midX - 24}" y="${peakY - 22}" width="48" height="22" rx="11" fill="#ffffff" stroke="${arcColor}" stroke-width="2"/>
+              <text x="${midX}" y="${peakY - 6}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13.5" font-weight="700" fill="${arcColor}">${showJumpTxt}</text>
+            `;
+          }
+
+          const title = op === '+' ? 'Droite numérique graduée (addition)' : 'Droite numérique graduée (soustraction)';
+
+          return `
+            <svg viewBox="0 0 600 186" class="w-full h-auto max-h-[200px]" role="img" aria-label="${esc(title)}">
+              <defs>
+                <marker id="arrow-add" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                  <path d="M0,1 L8,4.5 L0,8 Z" fill="#0d9488"/>
+                </marker>
+                <marker id="arrow-sub" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                  <path d="M0,1 L8,4.5 L0,8 Z" fill="#e11d48"/>
+                </marker>
+                <marker id="axis-tip" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M0,0.5 L7,4 L0,7.5 Z" fill="#0c2d48"/>
+                </marker>
+              </defs>
+
+              <!-- Titre complet -->
+              <text x="300" y="21" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">${title}</text>
+
+              <!-- Arc du bond -->
+              ${jumpPath}
+
+              <!-- Axe gradué horizontal -->
+              <line x1="${x0 - 10}" y1="${axisY}" x2="${x1 + 16}" y2="${axisY}" stroke="#0c2d48" stroke-width="3" marker-end="url(#axis-tip)"/>
+              ${ticks}
+
+              <!-- Point de départ -->
+              <circle cx="${sx}" cy="${axisY}" r="7.5" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+              <!-- Point d'arrivée -->
+              <circle cx="${ex}" cy="${axisY}" r="7.5" fill="${revealed || missingRole !== 'end' ? '#f59e0b' : '#fbbf24'}" stroke="#ffffff" stroke-width="2.5"/>
+
+              <!-- Étiquette de l'axe -->
+              <text x="580" y="${axisY + 26}" text-anchor="end" font-family="Nunito,sans-serif" font-size="11" font-weight="800" fill="#475569">→</text>
+              <text x="300" y="152" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11.5" font-weight="800" fill="#475569">Axe des nombres (graduations de 1 en 1 • échelle exacte)</text>
+
+              <!-- Légende -->
+              <g transform="translate(88, 171)">
+                <circle cx="0" cy="-4" r="5.5" fill="#2563eb"/>
+                <text x="11" y="0" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">Départ : ${showStartTxt}</text>
+
+                <line x1="120" y1="-4" x2="146" y2="-4" stroke="${arcColor}" stroke-width="3"/>
+                <text x="153" y="0" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">Bond : ${showJumpTxt}</text>
+
+                <circle cx="288" cy="-4" r="5.5" fill="#f59e0b"/>
+                <text x="299" y="0" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">Arrivée : ${showEndTxt}</text>
+              </g>
+            </svg>
+          `;
+        },
+
+        /**
+         * Boîtes de 10 (Ten Frames) pour addition / soustraction jusqu'à 20
+         */
+        renderTenFrames(spec, revealed) {
+          const { op, a, b, total, missingRole } = spec;
+          // Pour addition : a jetons bleus + b jetons ambres (ou ? si manquant)
+          // Pour soustraction : total jetons bleus dont b barrés
+          const cell = 38;
+          const gap = 4;
+          const frameW = cell * 5 + gap * 4;
+          const frameH = cell * 2 + gap;
+          const frames = [
+            { x: 48, y: 42, label: '1re boîte de 10' },
+            { x: 48 + frameW + 38, y: 42, label: '2e boîte de 10' }
+          ];
+
+          let content = '';
+          frames.forEach((f, fIdx) => {
+            content += `<rect x="${f.x - 5}" y="${f.y - 5}" width="${frameW + 10}" height="${frameH + 10}" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="2.2"/>`;
+            for (let r = 0; r < 2; r++) {
+              for (let c = 0; c < 5; c++) {
+                const idx = fIdx * 10 + r * 5 + c;
+                const cx = f.x + c * (cell + gap);
+                const cy = f.y + r * (cell + gap);
+                content += `<rect x="${cx}" y="${cy}" width="${cell}" height="${cell}" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>`;
+
+                const midX = cx + cell / 2;
+                const midY = cy + cell / 2;
+
+                if (op === '+') {
+                  if (idx < a) {
+                    content += `<circle cx="${midX}" cy="${midY}" r="13.5" fill="#2563eb" stroke="#1e40af" stroke-width="2"/>`;
+                    content += `<circle cx="${midX - 4}" cy="${midY - 4}" r="3.5" fill="#93c5fd" opacity="0.7"/>`;
+                  } else if (idx < total) {
+                    const isHidden = !revealed && missingRole === 'b';
+                    if (isHidden) {
+                      content += `<circle cx="${midX}" cy="${midY}" r="13" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="3,2"/>`;
+                      content += `<text x="${midX}" y="${midY + 5}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#b45309">?</text>`;
+                    } else {
+                      content += `<circle cx="${midX}" cy="${midY}" r="13.5" fill="#f59e0b" stroke="#b45309" stroke-width="2"/>`;
+                      content += `<circle cx="${midX - 4}" cy="${midY - 4}" r="3.5" fill="#fde68a" opacity="0.8"/>`;
+                    }
+                  }
+                } else {
+                  // Soustraction : total jetons présents, les b derniers sont barrés (retirés)
+                  if (idx < total) {
+                    const isRemoved = idx >= total - b;
+                    const hideRemoved = !revealed && missingRole === 'b';
+                    content += `<circle cx="${midX}" cy="${midY}" r="13.5" fill="${isRemoved && !hideRemoved ? '#fecdd3' : '#0d9488'}" stroke="${isRemoved && !hideRemoved ? '#e11d48' : '#115e59'}" stroke-width="2"/>`;
+                    if (isRemoved && !hideRemoved) {
+                      content += `<line x1="${midX - 9}" y1="${midY - 9}" x2="${midX + 9}" y2="${midY + 9}" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>`;
+                      content += `<line x1="${midX + 9}" y1="${midY - 9}" x2="${midX - 9}" y2="${midY + 9}" stroke="#be123c" stroke-width="3" stroke-linecap="round"/>`;
+                    } else if (hideRemoved && idx >= total - b) {
+                      content += `<text x="${midX}" y="${midY + 5}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="14" font-weight="700" fill="#ffffff">?</text>`;
+                    }
+                  }
+                }
+              }
+            }
+            content += `<text x="${f.x + frameW / 2}" y="${f.y + frameH + 22}" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11.5" font-weight="800" fill="#475569">${f.label}</text>`;
+          });
+
+          const title = op === '+' ? 'Modèle : boîtes de 10 (addition)' : 'Modèle : boîtes de 10 (soustraction)';
+          const legend = op === '+'
+            ? `<circle cx="115" cy="176" r="6" fill="#2563eb"/><text x="126" y="180" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">1er terme : ${a}</text>
+               <circle cx="240" cy="176" r="6" fill="#f59e0b"/><text x="251" y="180" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">2e terme : ${revealed || missingRole !== 'b' ? b : '?'}</text>
+               <text x="385" y="180" font-family="Fredoka,sans-serif" font-size="12.5" font-weight="700" fill="#0f766e">Total : ${revealed || missingRole !== 'total' ? total : '?'}</text>`
+            : `<circle cx="96" cy="176" r="6" fill="#0d9488"/><text x="107" y="180" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">Restants : ${revealed || missingRole !== 'diff' ? total - b : '?'}</text>
+               <circle cx="236" cy="176" r="6" fill="#fecdd3" stroke="#e11d48" stroke-width="1.5"/><text x="247" y="180" font-family="Nunito,sans-serif" font-size="12" font-weight="700" fill="#1e293b">Retirés : ${revealed || missingRole !== 'b' ? b : '?'}</text>
+               <text x="372" y="180" font-family="Fredoka,sans-serif" font-size="12.5" font-weight="700" fill="#0c2d48">Départ : ${total}</text>`;
+
+          return `
+            <svg viewBox="0 0 544 194" class="w-full h-auto max-h-[205px]" role="img" aria-label="${esc(title)}">
+              <text x="272" y="22" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">${title}</text>
+              ${content}
+              ${legend}
+            </svg>
+          `;
+        },
+
+        /**
+         * Disposition rectangulaire (matrice d'aire) pour Multiplication / Division
+         * Repère visuel PFEQ : séparation nette tous les 5 pour favoriser la décomposition !
+         */
+        renderArray(spec, revealed) {
+          const { rows, cols, total, mode, missingRole } = spec;
+          // Cas particulier : multiplication par 0
+          if (rows === 0 || cols === 0) {
+            return `
+              <svg viewBox="0 0 520 150" class="w-full h-auto max-h-[160px]" role="img" aria-label="Disposition vide : facteur zéro">
+                <text x="260" y="24" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">Disposition rectangulaire (${rows} rangée${rows > 1 ? 's' : ''} × ${cols} colonne${cols > 1 ? 's' : ''})</text>
+                <rect x="115" y="42" width="290" height="72" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="7,5"/>
+                <text x="260" y="75" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="17" font-weight="700" fill="#64748b">Aucun flocon</text>
+                <text x="260" y="96" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12.5" font-weight="700" fill="#475569">${rows === 0 ? '0 rangée' : '0 élément par rangée'} → ensemble vide</text>
+                <text x="260" y="136" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12" font-weight="800" fill="#0f766e">Total : ${revealed ? '0' : '?'}</text>
+              </svg>
+            `;
+          }
+
+          const maxGrid = 148;
+          const cell = Math.min(26, Math.floor(maxGrid / Math.max(rows, cols)));
+          const gridW = cols * cell;
+          const gridH = rows * cell;
+          const ox = 152 - Math.floor(gridW / 2);
+          const oy = 122 - Math.floor(gridH / 2);
+
+          const hideTotal = !revealed && missingRole === 'total';
+          const hideRows = !revealed && missingRole === 'rows';
+          const hideCols = !revealed && missingRole === 'cols';
+
+          let cells = '';
+          // Rectangles de couleur (décomposition par blocs de 5 si > 5!)
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const inTop5 = r < 5;
+              const inLeft5 = c < 5;
+              let fill = '#38bdf8';
+              if (!inTop5 && inLeft5) fill = '#2dd4bf';
+              else if (inTop5 && !inLeft5) fill = '#60a5fa';
+              else if (!inTop5 && !inLeft5) fill = '#fbbf24';
+              const x = ox + c * cell;
+              const y = oy + r * cell;
+              cells += `<rect x="${x + 1}" y="${y + 1}" width="${cell - 2}" height="${cell - 2}" rx="3.5" fill="${fill}" opacity="${hideTotal ? '0.88' : '1'}" stroke="#ffffff" stroke-width="1"/>`;
+            }
+          }
+
+          // Lignes repères fortes tous les 5 (stratégie PFEQ !)
+          let guides = '';
+          if (cols > 5) {
+            guides += `<line x1="${ox + 5 * cell}" y1="${oy - 3}" x2="${ox + 5 * cell}" y2="${oy + gridH + 3}" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="4,2"/>`;
+          }
+          if (rows > 5) {
+            guides += `<line x1="${ox - 3}" y1="${oy + 5 * cell}" x2="${ox + gridW + 3}" y2="${oy + 5 * cell}" stroke="#0f172a" stroke-width="2.4" stroke-dasharray="4,2"/>`;
+          }
+
+          const rowsLabel = hideRows ? '?' : rows;
+          const colsLabel = hideCols ? '?' : cols;
+          const totalLabel = hideTotal ? '?' : total;
+
+          const title = mode === 'div' ? 'Modèle d’aire / rangées (division)' : 'Disposition rectangulaire (multiplication)';
+
+          // Légende et infos à droite
+          return `
+            <svg viewBox="0 0 540 218" class="w-full h-auto max-h-[225px]" role="img" aria-label="${esc(title)}">
+              <text x="270" y="21" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">${title}</text>
+
+              <!-- Grille -->
+              <rect x="${ox - 2}" y="${oy - 2}" width="${gridW + 4}" height="${gridH + 4}" rx="6" fill="#0f2942" opacity="0.1"/>
+              ${cells}
+              <rect x="${ox}" y="${oy}" width="${gridW}" height="${gridH}" rx="4" fill="none" stroke="#0c2d48" stroke-width="2"/>
+              ${guides}
+
+              <!-- Étiquette axe horizontal (colonnes) -->
+              <line x1="${ox}" y1="${oy - 10}" x2="${ox + gridW}" y2="${oy - 10}" stroke="#0c2d48" stroke-width="1.6"/>
+              <line x1="${ox}" y1="${oy - 14}" x2="${ox}" y2="${oy - 6}" stroke="#0c2d48" stroke-width="1.6"/>
+              <line x1="${ox + gridW}" y1="${oy - 14}" x2="${ox + gridW}" y2="${oy - 6}" stroke="#0c2d48" stroke-width="1.6"/>
+              <rect x="${ox + gridW / 2 - 36}" y="${oy - 24}" width="72" height="19" rx="9" fill="${hideCols ? '#fef3c7' : '#e0f2fe'}" stroke="${hideCols ? '#d97706' : '#0284c7'}" stroke-width="1.6"/>
+              <text x="${ox + gridW / 2}" y="${oy - 10}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12" font-weight="700" fill="${hideCols ? '#b45309' : '#0369a1'}">${colsLabel} col.</text>
+
+              <!-- Étiquette axe vertical (rangées) -->
+              <line x1="${ox - 10}" y1="${oy}" x2="${ox - 10}" y2="${oy + gridH}" stroke="#0c2d48" stroke-width="1.6"/>
+              <line x1="${ox - 14}" y1="${oy}" x2="${ox - 6}" y2="${oy}" stroke="#0c2d48" stroke-width="1.6"/>
+              <line x1="${ox - 14}" y1="${oy + gridH}" x2="${ox - 6}" y2="${oy + gridH}" stroke="#0c2d48" stroke-width="1.6"/>
+              <rect x="${ox - 46}" y="${oy + gridH / 2 - 11}" width="32" height="22" rx="9" fill="${hideRows ? '#fef3c7' : '#ccfbf1'}" stroke="${hideRows ? '#d97706' : '#0d9488'}" stroke-width="1.6"/>
+              <text x="${ox - 30}" y="${oy + gridH / 2 + 4}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12.5" font-weight="700" fill="${hideRows ? '#b45309' : '#0f766e'}">${rowsLabel}</text>
+
+              <!-- Panneau de légende à droite -->
+              <g transform="translate(278, 52)">
+                <rect x="0" y="0" width="236" height="142" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+                <text x="16" y="25" font-family="Fredoka,sans-serif" font-size="13.5" font-weight="700" fill="#0c2d48">Légende du modèle</text>
+
+                <rect x="16" y="38" width="12" height="12" rx="3" fill="#0d9488"/>
+                <text x="36" y="49" font-family="Nunito,sans-serif" font-size="12.5" font-weight="700" fill="#1e293b">Rangées (lignes) : ${rowsLabel}</text>
+
+                <rect x="16" y="61" width="12" height="12" rx="3" fill="#0284c7"/>
+                <text x="36" y="72" font-family="Nunito,sans-serif" font-size="12.5" font-weight="700" fill="#1e293b">Colonnes par rangée : ${colsLabel}</text>
+
+                <rect x="16" y="84" width="12" height="12" rx="3" fill="#f59e0b"/>
+                <text x="36" y="95" font-family="Fredoka,sans-serif" font-size="13" font-weight="700" fill="#92400e">Total des cases : ${totalLabel}</text>
+
+                ${(rows > 5 || cols > 5)
+                  ? `<line x1="16" y1="112" x2="34" y2="112" stroke="#0f172a" stroke-width="2.2" stroke-dasharray="4,2"/>
+                     <text x="41" y="116" font-family="Nunito,sans-serif" font-size="11.5" font-weight="700" fill="#475569">Repère de décomposition par 5</text>`
+                  : `<text x="16" y="122" font-family="Nunito,sans-serif" font-size="11.5" font-weight="700" fill="#475569">Échelle : 1 carré = 1 unité</text>`}
+              </g>
+            </svg>
+          `;
+        },
+
+        /**
+         * Groupes égaux (paniers de flocons) — idéal pour division & partage équitable
+         */
+        renderEqualGroups(spec, revealed) {
+          const { groups, perGroup, total, mode, missingRole } = spec;
+          if (groups === 0 || perGroup === 0) {
+            return VisualModels.renderArray({ rows: groups, cols: perGroup, total: 0, mode, missingRole }, revealed);
+          }
+
+          const hidePer = !revealed && missingRole === 'perGroup';
+          const hideTotal = !revealed && missingRole === 'total';
+          const hideGroups = !revealed && missingRole === 'groups';
+
+          const colsLayout = Math.min(groups, 5);
+          const rowsLayout = Math.ceil(groups / 5);
+          const bw = 86;
+          const bh = 74;
+          const gapX = 16;
+          const gapY = 14;
+          const totalW = colsLayout * bw + (colsLayout - 1) * gapX;
+          const startX = (560 - totalW) / 2;
+          const startY = 44;
+          const svgH = startY + rowsLayout * bh + (rowsLayout - 1) * gapY + 46;
+
+          let baskets = '';
+          const countToDraw = hideGroups ? Math.min(groups, 3) : groups;
+          for (let g = 0; g < countToDraw; g++) {
+            const gr = Math.floor(g / 5);
+            const gc = g % 5;
+            const bx = startX + gc * (bw + gapX);
+            const by = startY + gr * (bh + gapY);
+
+            baskets += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="18" fill="#ffffff" stroke="${mode === 'div' ? '#0d9488' : '#2563eb'}" stroke-width="2.4"/>`;
+            baskets += `<text x="${bx + bw / 2}" y="${by + bh - 8}" text-anchor="middle" font-family="Nunito,sans-serif" font-size="10.5" font-weight="800" fill="#475569">Panier ${g + 1}</text>`;
+
+            if (hidePer) {
+              baskets += `<circle cx="${bx + bw / 2}" cy="${by + 29}" r="16" fill="#fef3c7" stroke="#d97706" stroke-width="2" stroke-dasharray="3,2"/>`;
+              baskets += `<text x="${bx + bw / 2}" y="${by + 35}" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="17" font-weight="700" fill="#b45309">?</text>`;
+            } else {
+              // Disposition mini-grille ordonnée (max 5 par rangée jusqu'à 10)
+              const dCols = perGroup <= 4 ? perGroup : Math.min(5, Math.ceil(perGroup / 2));
+              const dRows = Math.ceil(perGroup / dCols);
+              const spacing = perGroup > 8 ? 13.5 : 15;
+              const startDX = bx + bw / 2 - ((dCols - 1) * spacing) / 2;
+              const startDY = by + 29 - ((dRows - 1) * 14) / 2;
+              for (let k = 0; k < perGroup; k++) {
+                const dr = Math.floor(k / dCols);
+                const dc = k % dCols;
+                const dx = startDX + dc * spacing;
+                const dy = startDY + dr * 14;
+                baskets += `<circle cx="${dx}" cy="${dy}" r="5.2" fill="${mode === 'div' ? '#14b8a6' : '#3b82f6'}" stroke="#ffffff" stroke-width="1"/>`;
+              }
+            }
+          }
+
+          if (hideGroups) {
+            const tx = startX + totalW / 2;
+            const ty = startY + rowsLayout * bh + 18;
+            baskets = `
+              <rect x="110" y="48" width="340" height="72" rx="16" fill="#ffffff" stroke="#d97706" stroke-width="2.5" stroke-dasharray="6,4"/>
+              <text x="280" y="80" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="16" font-weight="700" fill="#92400e">? paniers égaux de ${perGroup} flocons</text>
+              <text x="280" y="102" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12.5" font-weight="700" fill="#475569">Total à répartir : ${total} flocons</text>
+            `;
+            return `
+              <svg viewBox="0 0 560 156" class="w-full h-auto max-h-[168px]" role="img" aria-label="Partage par groupement">
+                <text x="280" y="24" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">Groupes égaux (groupement)</text>
+                ${baskets}
+                <text x="280" y="142" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12" font-weight="800" fill="#0f766e">Combien de paniers obtient-on avec ${total} flocons ?</text>
+              </svg>
+            `;
+          }
+
+          const title = mode === 'div' ? 'Partage équitable en groupes égaux (division)' : 'Groupes égaux (multiplication)';
+          const legendY = svgH - 16;
+
+          return `
+            <svg viewBox="0 0 560 ${svgH}" class="w-full h-auto max-h-[225px]" role="img" aria-label="${esc(title)}">
+              <text x="280" y="24" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">${title}</text>
+              ${baskets}
+              <text x="280" y="${legendY}" text-anchor="middle" font-family="Nunito,sans-serif" font-size="12" font-weight="800" fill="#1e293b">
+                ${groups} panier${groups > 1 ? 's' : ''}  •  ${hidePer ? '?' : perGroup} flocon${perGroup > 1 ? 's' : ''} par panier  •  Total : ${hideTotal ? '?' : total}
+              </text>
+            </svg>
+          `;
+        },
+
+        /**
+         * Balance d'équivalence (illustre l'égalité mathématique des deux côtés du =)
+         */
+        renderBalance(spec, revealed) {
+          const { targetExpr, targetValue, equivExpr } = spec;
+          const rightText = revealed ? equivExpr : '?';
+          return `
+            <svg viewBox="0 0 540 165" class="w-full h-auto max-h-[175px]" role="img" aria-label="Balance d'équivalence mathématique">
+              <text x="270" y="21" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="15" font-weight="700" fill="#0c2d48">Balance d’équivalence (même valeur des deux côtés)</text>
+              <!-- Base -->
+              <polygon points="240,145 300,145 270,104" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+              <rect x="220" y="143" width="100" height="8" rx="4" fill="#0c2d48"/>
+              <!-- Fléau horizontal équilibré -->
+              <rect x="115" y="96" width="310" height="10" rx="5" fill="#64748b"/>
+              <circle cx="270" cy="101" r="7" fill="#fbbf24" stroke="#b45309" stroke-width="2"/>
+              <!-- Plateau gauche -->
+              <line x1="145" y1="96" x2="145" y2="78" stroke="#475569" stroke-width="2.5"/>
+              <rect x="60" y="42" width="170" height="44" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+              <text x="145" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="20" font-weight="700" fill="#1e3a8a">${esc(targetExpr)}</text>
+              <!-- Symbole = au centre -->
+              <text x="270" y="71" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="24" font-weight="700" fill="#0f766e">=</text>
+              <!-- Plateau droit -->
+              <line x1="395" y1="96" x2="395" y2="78" stroke="#475569" stroke-width="2.5"/>
+              <rect x="310" y="42" width="170" height="44" rx="12" fill="${revealed ? '#d1fae5' : '#fef3c7'}" stroke="${revealed ? '#059669' : '#d97706'}" stroke-width="2.5" stroke-dasharray="${revealed ? 'none' : '6,3'}"/>
+              <text x="395" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="${rightText.length > 10 ? 15 : 20}" font-weight="700" fill="${revealed ? '#065f46' : '#b45309'}">${esc(rightText)}</text>
+              <!-- Légende -->
+              <text x="270" y="131" text-anchor="middle" font-family="Nunito,sans-serif" font-size="11.5" font-weight="800" fill="#475569">
+                ${revealed ? `Les deux côtés valent exactement ${targetValue}.` : 'Trouve l’expression qui garde la balance en équilibre !'}
+              </text>
+            </svg>
+          `;
+        },
+
+        /**
+         * Triangle SVG de la famille d'opérations (affiché dans la rétroaction !)
+         */
+        renderFactFamily(family) {
+          if (!family) return '';
+          const { type, top, left, right } = family;
+          const opsBadge = type === 'addsub' ? '+ / −' : '× / ÷';
+
+          // Construire la liste d'équations strictement uniques et 100% vraies
+          const eqs = [];
+          const pushUnique = (s) => { if (!eqs.includes(s)) eqs.push(s); };
+          if (type === 'addsub') {
+            pushUnique(`${left} + ${right} = ${top}`);
+            pushUnique(`${right} + ${left} = ${top}`);
+            pushUnique(`${top} − ${left} = ${right}`);
+            pushUnique(`${top} − ${right} = ${left}`);
+          } else {
+            pushUnique(`${left} × ${right} = ${top}`);
+            pushUnique(`${right} × ${left} = ${top}`);
+            if (left !== 0) pushUnique(`${top} ÷ ${left} = ${right}`);
+            if (right !== 0) pushUnique(`${top} ÷ ${right} = ${left}`);
+          }
+
+          const eqLines = eqs.map((line, i) => `
+            <text x="148" y="${42 + i * 20}" font-family="Fredoka,sans-serif" font-size="13.5" font-weight="600" fill="#0f2942">${line}</text>
+          `).join('');
+
+          return `
+            <svg viewBox="0 0 264 118" class="w-full h-auto" role="img" aria-label="Famille d'opérations">
+              <text x="132" y="16" text-anchor="middle" font-family="Nunito,sans-serif" font-size="10.5" font-weight="800" fill="#475569" letter-spacing="0.5">FAMILLE D’OPÉRATIONS</text>
+              <!-- Triangle -->
+              <polygon points="66,34 22,102 110,102" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5" stroke-linejoin="round"/>
+              <text x="66" y="84" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12" font-weight="700" fill="#0369a1">${opsBadge}</text>
+              <!-- 3 sommets -->
+              <circle cx="66" cy="36" r="14" fill="#0d9488" stroke="#ffffff" stroke-width="2"/>
+              <text x="66" y="41" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="13" font-weight="700" fill="#ffffff">${top}</text>
+
+              <circle cx="24" cy="100" r="13.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+              <text x="24" y="105" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12.5" font-weight="700" fill="#ffffff">${left}</text>
+
+              <circle cx="108" cy="100" r="13.5" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+              <text x="108" y="105" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="12.5" font-weight="700" fill="#422006">${right}</text>
+
+              <!-- Séparateur -->
+              <line x1="134" y1="28" x2="134" y2="108" stroke="#cbd5e1" stroke-width="1.5"/>
+              <!-- Équations liées -->
+              ${eqLines}
+            </svg>
+          `;
+        },
+
+        render(visual, revealed) {
+          if (!visual) return '';
+          if (visual.kind === 'numberLine') return this.renderNumberLine(visual, revealed);
+          if (visual.kind === 'tenFrames') return this.renderTenFrames(visual, revealed);
+          if (visual.kind === 'array') return this.renderArray(visual, revealed);
+          if (visual.kind === 'equalGroups') return this.renderEqualGroups(visual, revealed);
+          if (visual.kind === 'balance') return this.renderBalance(visual, revealed);
+          return '';
+        }
+      };
+
+      /* -------------------------------------------------------------------
+         6. MOTEUR MATHÉMATIQUE INFAILLIBLE (PFEQ 2E CYCLE : 0–10)
+         ------------------------------------------------------------------- */
+      const MathEngine = (() => {
+
+        /** Construit 3 distracteurs entiers >= 0 strictement distincts de la réponse */
+        function makeNumericChoices(answer, candidatePool = [], maxCap = 120) {
+          const used = new Set([answer]);
+          const distractors = [];
+
+          // Essayer d'abord les erreurs fréquentes pertinentes
+          for (const c of shuffle(candidatePool)) {
+            if (Number.isInteger(c) && c >= 0 && c <= maxCap && !used.has(c)) {
+              used.add(c);
+              distractors.push(c);
+              if (distractors.length === 3) break;
+            }
+          }
+
+          // Compléter de façon proche et plausible
+          const offsets = shuffle([-10, -3, -2, -1, 1, 2, 3, 4, 5, 10, -4, -5]);
+          for (const off of offsets) {
+            if (distractors.length === 3) break;
+            const val = answer + off;
+            if (val >= 0 && val <= maxCap && !used.has(val)) {
+              used.add(val);
+              distractors.push(val);
+            }
+          }
+          let extra = 1;
+          while (distractors.length < 3) {
+            if (!used.has(answer + extra)) {
+              used.add(answer + extra);
+              distractors.push(answer + extra);
+            }
+            extra++;
+          }
+
+          return shuffle([answer, ...distractors]).map((v) => ({
+            label: String(v),
+            value: v,
+            isCorrect: v === answer
+          }));
+        }
+
+        /** Astuce de calcul mental intelligente pour l'addition */
+        function addHint(a, b) {
+          if (a === 0 || b === 0) return 'Ajouter 0 ne change pas le nombre : la somme reste identique !';
+          if (a === b) return `C’est un double ! Compte par bonds de 2 ou pense à une paire bien connue (${a} + ${a}).`;
+          if (Math.abs(a - b) === 1) {
+            const small = Math.min(a, b);
+            return `Stratégie « près des doubles » : ${small} + ${small} = ${small * 2}, puis ajoute 1 !`;
+          }
+          if (a + b > 10) {
+            const big = Math.max(a, b);
+            const need = 10 - big;
+            const rest = Math.min(a, b) - need;
+            return `Stratégie « passer par 10 » : pars de ${big}, ajoute ${need} pour faire 10, puis ajoute les ${rest} restants !`;
+          }
+          return `Commence au plus grand nombre (${Math.max(a, b)}) et avance de ${Math.min(a, b)} sur la droite numérique.`;
+        }
+
+        /** Astuce pour la soustraction */
+        function subHint(total, a) {
+          const b = total - a;
+          if (a === 0) return 'Enlever 0 ne change rien au nombre de départ.';
+          if (a === total) return 'Quand on enlève tout un nombre à lui-même, il reste toujours 0.';
+          if (total > 10 && a > total - 10) {
+            const to10 = total - 10;
+            const left = a - to10;
+            return `Passage par 10 à rebours : de ${total}, enlève ${to10} pour arriver à 10, puis enlève encore ${left} !`;
+          }
+          return `Pense à l’addition inverse : ${a} + ? = ${total}. Combien manque-t-il pour aller de ${a} à ${total} ?`;
+        }
+
+        /** Astuce pour la multiplication */
+        function mulHint(a, b) {
+          if (a === 0 || b === 0) return 'N’importe quel nombre multiplié par 0 donne toujours 0 (aucun élément) !';
+          if (a === 1 || b === 1) return 'Multiplier par 1 laisse le nombre identique !';
+          if (a === 2 || b === 2) return `Multiplier par 2, c’est faire le double : ${Math.max(a, b)} + ${Math.max(a, b)} !`;
+          if (a === 4 || b === 4) {
+            const other = a === 4 ? b : a;
+            return `Astuce × 4 : fais le double de ${other} (${other * 2}), puis double encore le résultat !`;
+          }
+          if (a === 5 || b === 5) {
+            const other = a === 5 ? b : a;
+            return `Compte par bonds de 5 (${other} fois) : le résultat se termine toujours par 0 ou 5 !`;
+          }
+          if (a === 9 || b === 9) {
+            const other = a === 9 ? b : a;
+            return `Astuce × 9 : calcule d’abord 10 × ${other} = ${10 * other}, puis enlève ${other} !`;
+          }
+          if (a === 10 || b === 10) {
+            const other = a === 10 ? b : a;
+            return `Multiplier par 10 revient à déplacer ${other} vers la gauche en ajoutant un 0 à la fin !`;
+          }
+          const big = Math.max(a, b);
+          const small = Math.min(a, b);
+          if (big > 5) {
+            const rem = big - 5;
+            return `Décomposition avec le repère 5 : (${5} × ${small}) + (${rem} × ${small}) = ${5 * small} + ${rem * small} !`;
+          }
+          return `Regarde la disposition rectangulaire : additionne ${small} rangées de ${big} !`;
+        }
+
+        /** Astuce pour la division */
+        function divHint(total, divisor) {
+          if (total === 0) return 'Partager 0 flocon en plusieurs paniers donne toujours 0 flocon par panier !';
+          if (divisor === 1) return 'Partager dans 1 seul panier laisse tous les flocons ensemble.';
+          if (divisor === total) return 'Partager un nombre par lui-même donne toujours 1 par panier.';
+          return `Utilise l’opération inverse : dans la table de ${divisor}, ${divisor} × ? = ${total} ?`;
+        }
+
+        /* ----- GÉNÉRATEURS SPÉCIFIQUES ----- */
+
+        function genAddDirect(avoidZero = true) {
+          const a = avoidZero ? randInt(2, 10) : randInt(0, 10);
+          const b = avoidZero ? randInt(2, 10) : randInt(0, 10);
+          const total = a + b;
+          const useTen = Math.random() > 0.45;
+          return {
+            key: `add_d_${a}_${b}`,
+            category: 'Addition',
+            catId: 'add',
+            typeLabel: 'Calcul direct',
+            instruction: 'Trouve la somme de cette addition :',
+            prompt: `${a} + ${b} = ?`,
+            answerText: String(total),
+            choices: makeNumericChoices(total, [total - 1, total + 1, total - 2, total + 2, a * b <= 20 ? a * b : total + 3, Math.abs(a - b)], 25),
+            hint: addHint(a, b),
+            explanation: `${a} + ${b} = ${total}. ${addHint(a, b).replace(/^.*: /, '')}`,
+            visual: useTen
+              ? { kind: 'tenFrames', op: '+', a, b, total, missingRole: 'total' }
+              : { kind: 'numberLine', op: '+', start: a, jump: b, end: total, missingRole: 'end' },
+            family: { type: 'addsub', top: total, left: a, right: b }
+          };
+        }
+
+        function genAddMissing() {
+          const a = randInt(2, 10);
+          const b = randInt(2, 10);
+          const total = a + b;
+          const missingSecond = Math.random() > 0.35;
+          const prompt = missingSecond ? `${a} + ? = ${total}` : `? + ${b} = ${total}`;
+          const answer = missingSecond ? b : a;
+          const known = missingSecond ? a : b;
+          return {
+            key: `add_m_${missingSecond ? 'b' : 'a'}_${a}_${b}`,
+            category: 'Addition',
+            catId: 'add',
+            typeLabel: 'Terme manquant',
+            instruction: 'Quel nombre complète cette égalité ?',
+            prompt,
+            answerText: String(answer),
+            choices: makeNumericChoices(answer, [answer - 1, answer + 1, answer + 2, total + known <= 22 ? total : answer + 3], 20),
+            hint: `Pour trouver le terme manquant, utilise la soustraction : ${total} − ${known} = ?`,
+            explanation: `${known} + ${answer} = ${total}, car ${total} − ${known} = ${answer}.`,
+            visual: missingSecond
+              ? { kind: 'tenFrames', op: '+', a, b, total, missingRole: 'b' }
+              : { kind: 'numberLine', op: '+', start: a, jump: b, end: total, missingRole: 'start' },
+            family: { type: 'addsub', top: total, left: a, right: b }
+          };
+        }
+
+        function genAddEquiv() {
+          // Construire une expression strictement équivalente à a + b
+          const a = randInt(4, 9);
+          const b = randInt(4, 9);
+          const total = a + b;
+
+          // Trouver une paire x + y = total distincte de (a, b) et (b, a)
+          const candidatesEq = [];
+          if (total >= 10 && total <= 20 && a !== 10 && b !== 10) {
+            candidatesEq.push({ label: `10 + ${total - 10}`, value: total });
+          }
+          for (let x = 2; x <= 10; x++) {
+            const y = total - x;
+            if (y >= 2 && y <= 10 && x !== a && x !== b) {
+              candidatesEq.push({ label: `${x} + ${y}`, value: total });
+            }
+          }
+          const eq = pick(candidatesEq);
+
+          // 3 distracteurs avec valeurs STRICTEMENT DISTINCTES entre elles et de total
+          const usedVals = new Set([total]);
+          const options = [{ label: eq.label, value: total, isCorrect: true }];
+          const deltas = shuffle([-3, -2, -1, 1, 2, 3]);
+          for (const d of deltas) {
+            if (options.length === 4) break;
+            const v = total + d;
+            if (v >= 2 && v <= 20 && !usedVals.has(v)) {
+              const x = randInt(Math.max(1, v - 10), Math.min(10, v - 1));
+              const y = v - x;
+              usedVals.add(v);
+              options.push({ label: `${x} + ${y}`, value: v, isCorrect: false });
+            }
+          }
+
+          return {
+            key: `add_eq_${a}_${b}_${eq.label}`,
+            category: 'Addition',
+            catId: 'add',
+            typeLabel: 'Équivalence',
+            instruction: 'Quelle expression est équivalente (a la même valeur) ?',
+            prompt: `${a} + ${b} = ?`,
+            answerText: `${eq.label} (vaut ${total})`,
+            choices: shuffle(options),
+            hint: `Calcule d’abord ${a} + ${b}. Ensuite, vérifie quelle addition parmi les choix donne exactement la même somme !`,
+            explanation: `${a} + ${b} vaut ${total}, et ${eq.label} vaut aussi ${total}. Les deux expressions sont donc équivalentes !`,
+            visual: { kind: 'balance', targetExpr: `${a} + ${b}`, targetValue: total, equivExpr: eq.label },
+            family: { type: 'addsub', top: total, left: a, right: b }
+          };
+        }
+
+        function genSubDirect(allowEdge = false) {
+          const b = allowEdge ? pick([0, randInt(1, 10)]) : randInt(2, 10);
+          const a = allowEdge ? (b === 0 ? randInt(3, 10) : b) : randInt(2, 10);
+          const total = a + b;
+          const diff = total - a; // = b, strictement >= 0
+          const useLine = Math.random() > 0.45;
+          return {
+            key: `sub_d_${total}_${a}`,
+            category: 'Soustraction',
+            catId: 'sub',
+            typeLabel: 'Calcul direct',
+            instruction: 'Trouve la différence de cette soustraction :',
+            prompt: `${total} − ${a} = ?`,
+            answerText: String(diff),
+            choices: makeNumericChoices(diff, [diff - 1, diff + 1, diff + 2, diff - 2, total + a <= 25 ? total + a : diff + 3], 25),
+            hint: subHint(total, a),
+            explanation: `${total} − ${a} = ${diff}, car ${a} + ${diff} = ${total}.`,
+            visual: useLine
+              ? { kind: 'numberLine', op: '−', start: total, jump: a, end: diff, missingRole: 'end' }
+              : { kind: 'tenFrames', op: '−', a: diff, b: a, total, missingRole: 'diff' },
+            family: { type: 'addsub', top: total, left: a, right: diff }
+          };
+        }
+
+        function genSubMissing() {
+          const a = randInt(2, 10);
+          const b = randInt(2, 10);
+          const total = a + b;
+          return {
+            key: `sub_m_${total}_${b}`,
+            category: 'Soustraction',
+            catId: 'sub',
+            typeLabel: 'Terme manquant',
+            instruction: 'Quel nombre doit-on enlever pour obtenir ce résultat ?',
+            prompt: `${total} − ? = ${b}`,
+            answerText: String(a),
+            choices: makeNumericChoices(a, [a - 1, a + 1, a + 2, b], 20),
+            hint: `Demande-toi : combien faut-il reculer sur la droite numérique pour passer de ${total} à ${b} ?`,
+            explanation: `${total} − ${a} = ${b}, car ${b} + ${a} = ${total}.`,
+            visual: { kind: 'numberLine', op: '−', start: total, jump: a, end: b, missingRole: 'jump' },
+            family: { type: 'addsub', top: total, left: a, right: b }
+          };
+        }
+
+        function genSubFamily() {
+          let a = randInt(2, 9);
+          let b = randInt(2, 9);
+          while (a === b) b = randInt(2, 9);
+          const total = a + b;
+          const correctStr = `${a} + ${b} = ${total}`;
+          const wrongOpts = shuffle([
+            `${a} − ${total} = ${b}`,
+            `${total} + ${a} = ${b}`,
+            `${total} − ${a} = ${b + 1}`,
+            `${total} − ${b} = ${a + 1}`
+          ]).slice(0, 3);
+
+          const choices = shuffle([
+            { label: correctStr, value: correctStr, isCorrect: true },
+            ...wrongOpts.map((w) => ({ label: w, value: w, isCorrect: false }))
+          ]);
+
+          return {
+            key: `sub_fam_${total}_${a}_${b}`,
+            category: 'Soustraction',
+            catId: 'sub',
+            typeLabel: 'Famille d’opérations',
+            instruction: `Laquelle de ces phrases est VRAIE et appartient à la même famille que ${total} − ${a} = ${b} ?`,
+            prompt: `${total} − ${a} = ${b}`,
+            answerText: correctStr,
+            choices,
+            hint: `Dans une famille d’opérations, l’addition rassemble les deux petits nombres (${a} et ${b}) pour obtenir le plus grand (${total}) !`,
+            explanation: `L’addition inverse de ${total} − ${a} = ${b} est ${a} + ${b} = ${total}. Les trois autres phrases sont fausses !`,
+            visual: { kind: 'numberLine', op: '−', start: total, jump: a, end: b, missingRole: 'none' },
+            family: { type: 'addsub', top: total, left: a, right: b }
+          };
+        }
+
+        function genMulDirect(allowZero = false) {
+          let a, b;
+          if (allowZero) {
+            a = pick([0, 1, randInt(2, 10)]);
+            b = a === 0 ? randInt(0, 10) : (a === 1 ? randInt(2, 10) : pick([0, 1]));
+          } else {
+            a = randInt(2, 10);
+            b = randInt(2, 10);
+          }
+          const total = a * b;
+          const useGroups = a <= 6 && b <= 6 && a >= 1 && b >= 1 && Math.random() > 0.5;
+          const distractors = [
+            a + b,
+            a * (b + 1),
+            Math.max(0, a * (b - 1)),
+            (a + 1) * b,
+            total + 1,
+            Math.max(0, total - 1),
+            total + 10
+          ];
+
+          return {
+            key: `mul_d_${a}_${b}`,
+            category: 'Multiplication',
+            catId: 'mul',
+            typeLabel: 'Calcul direct',
+            instruction: 'Trouve le produit de cette multiplication :',
+            prompt: `${a} × ${b} = ?`,
+            answerText: String(total),
+            choices: makeNumericChoices(total, distractors, 120),
+            hint: mulHint(a, b),
+            explanation: `${a} × ${b} = ${total}. ${mulHint(a, b)}`,
+            visual: useGroups
+              ? { kind: 'equalGroups', groups: a, perGroup: b, total, mode: 'mul', missingRole: 'total' }
+              : { kind: 'array', rows: a, cols: b, total, mode: 'mul', missingRole: 'total' },
+            family: (a > 0 && b > 0) ? { type: 'muldiv', top: total, left: a, right: b } : null
+          };
+        }
+
+        function genMulMissing() {
+          // Strictement a >= 1 et b >= 1 pour garantir une solution UNIQUE !
+          const a = randInt(2, 10);
+          const b = randInt(2, 10);
+          const total = a * b;
+          const hideSecond = Math.random() > 0.4;
+          const prompt = hideSecond ? `${a} × ? = ${total}` : `? × ${b} = ${total}`;
+          const answer = hideSecond ? b : a;
+          const known = hideSecond ? a : b;
+
+          return {
+            key: `mul_m_${hideSecond ? 'b' : 'a'}_${a}_${b}`,
+            category: 'Multiplication',
+            catId: 'mul',
+            typeLabel: 'Facteur manquant',
+            instruction: 'Quel facteur manquant rend l’égalité vraie ?',
+            prompt,
+            answerText: String(answer),
+            choices: makeNumericChoices(answer, [answer - 1, answer + 1, answer + 2, known !== answer ? known : answer + 3], 15),
+            hint: `Pense à la division inverse : ${total} ÷ ${known} = ?`,
+            explanation: `${a} × ${b} = ${total}, car ${total} ÷ ${known} = ${answer}.`,
+            visual: { kind: 'array', rows: a, cols: b, total, mode: 'mul', missingRole: hideSecond ? 'cols' : 'rows' },
+            family: { type: 'muldiv', top: total, left: a, right: b }
+          };
+        }
+
+        function genMulEquiv() {
+          // Produit avec vraie décomposition distributive PFEQ ou paire équivalente
+          const a = randInt(6, 9);
+          const b = randInt(3, 9);
+          const total = a * b;
+          const part1 = 5;
+          const part2 = a - 5;
+
+          const useDist = Math.random() > 0.4;
+          let eqLabel;
+          if (useDist) {
+            eqLabel = `(${part1} × ${b}) + (${part2} × ${b})`;
+          } else {
+            // Chercher une autre paire de facteurs dans [2..12]
+            const altPairs = [];
+            for (let x = 2; x <= 10; x++) {
+              if (total % x === 0) {
+                const y = total / x;
+                if (y >= 2 && y <= 10 && x !== a && x !== b) {
+                  altPairs.push(`${x} × ${y}`);
+                }
+              }
+            }
+            if (altPairs.length > 0) {
+              eqLabel = pick(altPairs);
+            } else {
+              eqLabel = `(${part1} × ${b}) + (${part2} × ${b})`;
+            }
+          }
+
+          // Distracteurs avec valeurs strictement distinctes entre elles et != total
+          const usedVals = new Set([total]);
+          const options = [{ label: eqLabel, value: total, isCorrect: true }];
+
+          const candidateWrongs = useDist || eqLabel.includes('+')
+            ? [
+                { label: `(${part1} × ${b}) + (${part2 + 1} × ${b})`, value: (part1 + part2 + 1) * b },
+                { label: `(${part1} × ${b}) + (${part2 - 1} × ${b})`, value: (part1 + part2 - 1) * b },
+                { label: `(${part1} × ${b}) + ${part2}`, value: part1 * b + part2 },
+                { label: `(${part1 - 1} × ${b}) + (${part2} × ${b})`, value: (part1 + part2 - 1) * b },
+                { label: `(${part1} × ${b + 1}) + (${part2} × ${b})`, value: part1 * (b + 1) + part2 * b }
+              ]
+            : [
+                { label: `${a - 1} × ${b}`, value: (a - 1) * b },
+                { label: `${a + 1} × ${b}`, value: (a + 1) * b },
+                { label: `${a} × ${b - 1}`, value: a * (b - 1) },
+                { label: `${a} × ${b + 1}`, value: a * (b + 1) }
+              ];
+
+          for (const w of shuffle(candidateWrongs)) {
+            if (options.length === 4) break;
+            if (!usedVals.has(w.value)) {
+              usedVals.add(w.value);
+              options.push({ label: w.label, value: w.value, isCorrect: false });
+            }
+          }
+
+          return {
+            key: `mul_eq_${a}_${b}_${eqLabel}`,
+            category: 'Multiplication',
+            catId: 'mul',
+            typeLabel: 'Équivalence',
+            instruction: 'Quelle expression est équivalente à cette multiplication ?',
+            prompt: `${a} × ${b} = ?`,
+            answerText: `${eqLabel} (vaut ${total})`,
+            choices: shuffle(options),
+            hint: `Calcule ${a} × ${b}, puis vérifie quelle décomposition ou paire de facteurs donne exactement le même produit (${a} = ${part1} + ${part2}) !`,
+            explanation: `${a} × ${b} = ${total}. L’expression ${eqLabel} vaut aussi ${total} !`,
+            visual: { kind: 'balance', targetExpr: `${a} × ${b}`, targetValue: total, equivExpr: eqLabel },
+            family: { type: 'muldiv', top: total, left: a, right: b }
+          };
+        }
+
+        function genDivDirect(allowEdge = false) {
+          // ZÉRO division par 0 garantie : divisor est TOUJOURS >= 1 !
+          let divisor, quotient;
+          if (allowEdge) {
+            divisor = randInt(2, 10);
+            quotient = pick([0, 1]);
+          } else {
+            divisor = randInt(2, 10);
+            quotient = randInt(2, 10);
+          }
+          const total = divisor * quotient;
+          const useGroups = divisor <= 6 && quotient >= 1 && Math.random() > 0.38;
+
+          return {
+            key: `div_d_${total}_${divisor}`,
+            category: 'Division',
+            catId: 'div',
+            typeLabel: 'Calcul direct',
+            instruction: 'Trouve le quotient de cette division :',
+            prompt: `${total} ÷ ${divisor} = ?`,
+            answerText: String(quotient),
+            choices: makeNumericChoices(quotient, [quotient - 1, quotient + 1, quotient + 2, divisor !== quotient ? divisor : quotient + 3, Math.max(0, total - divisor <= 15 ? total - divisor : quotient + 4)], 15),
+            hint: divHint(total, divisor),
+            explanation: `${total} ÷ ${divisor} = ${quotient}, car ${divisor} × ${quotient} = ${total}.`,
+            visual: useGroups
+              ? { kind: 'equalGroups', groups: divisor, perGroup: quotient, total, mode: 'div', missingRole: 'perGroup' }
+              : { kind: 'array', rows: divisor, cols: quotient, total, mode: 'div', missingRole: 'cols' },
+            family: { type: 'muldiv', top: total, left: divisor, right: quotient }
+          };
+        }
+
+        function genDivMissing() {
+          // total >= 4 pour une solution UNIQUE !
+          const divisor = randInt(2, 10);
+          const quotient = randInt(2, 10);
+          const total = divisor * quotient;
+          return {
+            key: `div_m_${total}_${quotient}`,
+            category: 'Division',
+            catId: 'div',
+            typeLabel: 'Terme manquant',
+            instruction: 'Par combien faut-il diviser pour obtenir ce quotient ?',
+            prompt: `${total} ÷ ? = ${quotient}`,
+            answerText: String(divisor),
+            choices: makeNumericChoices(divisor, [divisor - 1, divisor + 1, divisor + 2, quotient !== divisor ? quotient : divisor + 3], 15),
+            hint: `Pense à la multiplication correspondante : ? × ${quotient} = ${total} !`,
+            explanation: `${total} ÷ ${divisor} = ${quotient}, car ${divisor} × ${quotient} = ${total}.`,
+            visual: { kind: 'equalGroups', groups: divisor, perGroup: quotient, total, mode: 'div', missingRole: 'groups' },
+            family: { type: 'muldiv', top: total, left: divisor, right: quotient }
+          };
+        }
+
+        function genDivFamily() {
+          let a = randInt(2, 9);
+          let b = randInt(2, 9);
+          while (a === b) b = randInt(2, 9);
+          const total = a * b;
+
+          const correctStr = `${total} ÷ ${a} = ${b}`;
+          const wrongOpts = shuffle([
+            `${a} ÷ ${total} = ${b}`,
+            `${total} ÷ ${a} = ${b + 1}`,
+            `${total} × ${a} = ${b}`,
+            `${total} ÷ ${b} = ${a + 1}`,
+            `${a} + ${b} = ${total}`
+          ]).slice(0, 3);
+
+          const choices = shuffle([
+            { label: correctStr, value: correctStr, isCorrect: true },
+            ...wrongOpts.map((w) => ({ label: w, value: w, isCorrect: false }))
+          ]);
+
+          return {
+            key: `div_fam_${total}_${a}_${b}`,
+            category: 'Division',
+            catId: 'div',
+            typeLabel: 'Famille d’opérations',
+            instruction: `Laquelle de ces phrases est VRAIE et fait partie de la même famille que ${a} × ${b} = ${total} ?`,
+            prompt: `${a} × ${b} = ${total}`,
+            answerText: correctStr,
+            choices,
+            hint: `Pour former la division inverse d’une multiplication, on part toujours du produit total (${total}) !`,
+            explanation: `Puisque ${a} × ${b} = ${total}, la division correspondante est ${total} ÷ ${a} = ${b}. Les autres égalités sont fausses.`,
+            visual: { kind: 'array', rows: a, cols: b, total, mode: 'div', missingRole: 'none' },
+            family: { type: 'muldiv', top: total, left: a, right: b }
+          };
+        }
+
+        /**
+         * Génère un parcours complet de 20 questions uniques et équilibrées
+         */
+        function generateSession(mode = 'mixed') {
+          let recipe = [];
+          if (mode === 'addsub') {
+            recipe = [
+              () => genAddDirect(false),
+              genAddDirect, genAddDirect, genAddDirect, genAddDirect,
+              genAddMissing, genAddMissing,
+              genAddEquiv, genAddEquiv, genAddEquiv,
+              () => genSubDirect(true),
+              genSubDirect, genSubDirect, genSubDirect, genSubDirect,
+              genSubMissing, genSubMissing,
+              genSubFamily, genSubFamily, genSubDirect
+            ];
+          } else if (mode === 'muldiv') {
+            recipe = [
+              () => genMulDirect(true),
+              genMulDirect, genMulDirect, genMulDirect, genMulDirect,
+              genMulMissing, genMulMissing,
+              genMulEquiv, genMulEquiv, genMulEquiv,
+              () => genDivDirect(true),
+              genDivDirect, genDivDirect, genDivDirect, genDivDirect,
+              genDivMissing, genDivMissing,
+              genDivFamily, genDivFamily, genDivDirect
+            ];
+          } else {
+            // Mélange complet PFEQ : 5 Add, 5 Sub, 5 Mul, 5 Div (20 exactes)
+            recipe = [
+              () => genAddDirect(true),
+              genAddDirect,
+              genAddMissing,
+              genAddMissing,
+              genAddEquiv,
+              () => genSubDirect(true),
+              genSubDirect,
+              genSubDirect,
+              genSubMissing,
+              genSubFamily,
+              () => genMulDirect(true),
+              genMulDirect,
+              genMulMissing,
+              genMulEquiv,
+              genMulEquiv,
+              () => genDivDirect(true),
+              genDivDirect,
+              genDivDirect,
+              genDivMissing,
+              genDivFamily
+            ];
+          }
+
+          const seen = new Set();
+          const questions = [];
+
+          for (const fn of recipe) {
+            let q = null;
+            for (let tries = 0; tries < 25; tries++) {
+              const cand = fn();
+              if (!seen.has(cand.key)) {
+                q = cand;
+                break;
+              }
+            }
+            if (!q) q = fn();
+            seen.add(q.key);
+            questions.push(q);
+          }
+
+          // Mélanger tout en limitant les répétitions immédiates de la même catégorie
+          let best = shuffle(questions);
+          for (let attempt = 0; attempt < 20; attempt++) {
+            const trial = shuffle(questions);
+            let bad = 0;
+            for (let i = 1; i < trial.length; i++) {
+              if (trial[i].catId === trial[i - 1].catId) bad++;
+            }
+            if (bad <= 3) { best = trial; break; }
+            best = trial;
+          }
+
+          return best;
+        }
+
+        return { generateSession };
+      })();
+
+      /* -------------------------------------------------------------------
+         7. APPLICATION & MACHINE À ÉTATS ANTI-CRASH
+         ------------------------------------------------------------------- */
+      const STORAGE_KEY = 'sentier_flocons_best_v1';
+      const LETTERS = ['A', 'B', 'C', 'D'];
+
+      const state = {
+        phase: 'MENU', // 'MENU' | 'QUESTION' | 'FEEDBACK' | 'RESULTS'
+        mode: 'mixed',
+        showVisual: true,
+        soundOn: true,
+        timerEnabled: false,
+        isRemediation: false,
+
+        questions: [],
+        index: 0,
+        score: 0,
+        points: 0,
+        streak: 0,
+        maxStreak: 0,
+        hintsUsed: 0,
+        hintUsedCurrent: false,
+        resultsLog: [], // { question, chosenLabel, isCorrect, usedHint }
+        elapsedSec: 0,
+        timerId: null,
+        modalAction: null,
+        submitting: false
+      };
+
+      /* ----- Persistance sécurisée du meilleur score ----- */
+      function loadBest() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function saveBest(score, total, points) {
+        try {
+          const prev = loadBest();
+          if (!prev || score > prev.score || (score === prev.score && points > prev.points)) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, total, points }));
+            return true;
+          }
+        } catch (_) { /* ignore */ }
+        return false;
+      }
+
+      /* ----- Affichage des écrans ----- */
+      function showScreen(name) {
+        ['screen-menu', 'screen-game', 'screen-results'].forEach((id) => {
+          const el = $(id);
+          if (!el) return;
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        });
+        if (name === 'MENU') {
+          $('screen-menu').classList.remove('hidden');
+          renderMenuBest();
+        } else if (name === 'GAME') {
+          const g = $('screen-game');
+          g.classList.remove('hidden');
+          g.classList.add('flex');
+        } else if (name === 'RESULTS') {
+          $('screen-results').classList.remove('hidden');
+        }
+      }
+
+      function renderMenuBest() {
+        const best = loadBest();
+        const el = $('menu-best-score');
+        if (best && best.total === 20) {
+          el.textContent = `🏆 Ton record : ${best.score} / 20 (${best.points} flocons-pts)`;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      }
+
+      function updateOptionToggles() {
+        const setBadge = (id, on, offText = 'OFF') => {
+          const el = $(id);
+          if (!el) return;
+          el.textContent = on ? 'OUI' : offText;
+          el.className = on
+            ? 'px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[11px]'
+            : 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[11px]';
+        };
+        setBadge('opt-visual-state', state.showVisual, 'NON');
+        setBadge('opt-sound-state', state.soundOn, 'NON');
+        setBadge('opt-timer-state', state.timerEnabled, 'OFF');
+        $('hud-sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
+        AudioFX.setEnabled(state.soundOn);
+      }
+
+      /* ----- Chronomètre ----- */
+      function stopTimer() {
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.elapsedSec = 0;
+        $('hud-timer').textContent = formatTime(0);
+        $('hud-timer-pill').classList.toggle('hidden', !state.timerEnabled);
+        $('hud-timer-pill').classList.toggle('flex', state.timerEnabled);
+        state.timerId = setInterval(() => {
+          if (state.phase === 'QUESTION' || state.phase === 'FEEDBACK') {
+            state.elapsedSec++;
+            if (state.timerEnabled) {
+              $('hud-timer').textContent = formatTime(state.elapsedSec);
+            }
+          }
+        }, 1000);
+      }
+
+      /* ----- Modale de confirmation (remplace confirm()) ----- */
+      function openConfirm(title, desc, onConfirm) {
+        state.modalAction = onConfirm;
+        $('modal-title').textContent = title;
+        $('modal-desc').textContent = desc;
+        $('modal-confirm').classList.remove('hidden');
+        $('modal-ok').focus();
+      }
+
+      function closeConfirm() {
+        state.modalAction = null;
+        $('modal-confirm').classList.add('hidden');
+      }
+
+      /* ----- Barre de progression visuelle ----- */
+      function renderProgressDots() {
+        const dots = $('progress-dots');
+        const total = state.questions.length;
+        const pct = total > 0 ? Math.min(100, Math.round(((state.index + (state.phase === 'FEEDBACK' ? 1 : 0)) / total) * 100)) : 0;
+        $('progress-bar-fill').style.width = `${Math.max(4, pct)}%`;
+
+        dots.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const d = document.createElement('span');
+          const res = state.resultsLog[i];
+          let cls = 'w-2 h-2 rounded-full transition-all ';
+          if (res) {
+            cls += res.isCorrect ? 'bg-emerald-400 scale-110' : 'bg-rose-400';
+          } else if (i === state.index) {
+            cls += 'bg-amber-300 ring-2 ring-white scale-125';
+          } else {
+            cls += 'bg-white/25';
+          }
+          d.className = cls;
+          dots.appendChild(d);
+        }
+      }
+
+      /* ----- Démarrage d'une nouvelle session ----- */
+      function startSession(customQuestions = null, isRemediation = false) {
+        AudioFX.unlock();
+        AudioFX.click();
+
+        state.isRemediation = isRemediation;
+        state.questions = customQuestions ? customQuestions.slice() : MathEngine.generateSession(state.mode);
+        state.index = 0;
+        state.score = 0;
+        state.points = 0;
+        state.streak = 0;
+        state.maxStreak = 0;
+        state.hintsUsed = 0;
+        state.hintUsedCurrent = false;
+        state.resultsLog = [];
+        state.submitting = false;
+
+        updateOptionToggles();
+        showScreen('GAME');
+        startTimer();
+        renderQuestion();
+      }
+
+      /* ----- Affichage d'une question ----- */
+      function renderQuestion() {
+        const q = state.questions[state.index];
+        if (!q) return showResults();
+
+        state.phase = 'QUESTION';
+        state.hintUsedCurrent = false;
+        state.submitting = false;
+
+        // Rejouer l'animation d'entrée proprement
+        const card = $('question-card');
+        card.classList.remove('animate-card-enter');
+        void card.offsetWidth;
+        card.classList.add('animate-card-enter');
+
+        // HUD
+        $('hud-qcount').textContent = `${state.index + 1} / ${state.questions.length}`;
+        $('hud-score').textContent = String(state.score);
+        $('hud-points').textContent = `${state.points} pts`;
+        if (state.streak >= 2) {
+          $('hud-streak').textContent = `${state.streak} de suite`;
+          $('hud-streak-pill').classList.remove('hidden');
+          $('hud-streak-pill').classList.add('flex');
+        } else {
+          $('hud-streak-pill').classList.add('hidden');
+          $('hud-streak-pill').classList.remove('flex');
+        }
+        renderProgressDots();
+
+        // Couleurs catégorie
+        const catStyles = {
+          add: 'bg-emerald-100 border-emerald-300 text-emerald-900',
+          sub: 'bg-rose-100 border-rose-300 text-rose-900',
+          mul: 'bg-sky-100 border-sky-300 text-sky-900',
+          div: 'bg-amber-100 border-amber-300 text-amber-900'
+        };
+        const catEmoji = { add: '➕', sub: '➖', mul: '✖️', div: '➗' };
+        const badge = $('q-category-badge');
+        badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full border font-display text-xs sm:text-sm font-semibold ${catStyles[q.catId] || ''}`;
+        badge.textContent = `${catEmoji[q.catId] || ''} ${q.category}`;
+        $('q-type-badge').textContent = q.typeLabel;
+
+        // Mascotte & Énoncé
+        $('game-owl-container').innerHTML = renderOwlSVG('idle');
+        $('q-instruction').textContent = q.instruction;
+        $('q-prompt').textContent = q.prompt;
+
+        // Indice réinitialisé
+        $('hint-box').classList.add('hidden');
+        $('hint-text').textContent = q.hint;
+        $('btn-hint').disabled = false;
+        $('btn-hint-label').textContent = 'Indice';
+
+        // Support visuel SVG
+        updateVisualContainer(q, false);
+
+        // 4 choix QCM
+        const grid = $('choices-grid');
+        grid.innerHTML = '';
+        q.choices.forEach((choice, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'choice-btn';
+          btn.dataset.index = String(idx);
+          const textSize = choice.label.length > 14 ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl';
+          btn.innerHTML = `
+            <span class="choice-letter">${LETTERS[idx]}</span>
+            <span class="font-display font-bold ${textSize} leading-tight text-left break-words flex-1">${esc(choice.label)}</span>
+          `;
+          btn.addEventListener('click', () => handleAnswer(idx));
+          grid.appendChild(btn);
+        });
+
+        // Masquer le panneau de rétroaction
+        $('feedback-panel').classList.add('hidden');
+      }
+
+      function updateVisualContainer(q, revealed) {
+        const wrap = $('visual-wrapper');
+        const box = $('visual-svg-container');
+        if (!state.showVisual || !q.visual) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        box.innerHTML = VisualModels.render(q.visual, revealed);
+      }
+
+      /* ----- Révéler l'indice ----- */
+      function handleHint() {
+        if (state.phase !== 'QUESTION' || state.hintUsedCurrent) return;
+        AudioFX.unlock();
+        AudioFX.hint();
+        state.hintUsedCurrent = true;
+        state.hintsUsed++;
+        $('hint-box').classList.remove('hidden');
+        $('btn-hint').disabled = true;
+        $('btn-hint-label').textContent = 'Indice affiché';
+        $('game-owl-container').innerHTML = renderOwlSVG('thinking');
+      }
+
+      /* ----- Validation d'une réponse (protégée anti double-clic) ----- */
+      function handleAnswer(choiceIndex) {
+        if (state.phase !== 'QUESTION' || state.submitting) return;
+        const q = state.questions[state.index];
+        if (!q || !q.choices[choiceIndex]) return;
+
+        state.submitting = true;
+        state.phase = 'FEEDBACK';
+        AudioFX.unlock();
+
+        const chosen = q.choices[choiceIndex];
+        const isCorrect = Boolean(chosen.isCorrect);
+
+        // Désactiver tous les boutons immédiatement
+        const btns = Array.from($('choices-grid').querySelectorAll('.choice-btn'));
+        btns.forEach((b, idx) => {
+          b.disabled = true;
+          const item = q.choices[idx];
+          if (item.isCorrect) {
+            b.classList.add('is-correct');
+          } else if (idx === choiceIndex && !isCorrect) {
+            b.classList.add('is-wrong');
+          } else {
+            b.classList.add('is-dimmed');
+          }
+        });
+
+        $('btn-hint').disabled = true;
+
+        // Mise à jour du score et des séries
+        let earnedPts = 0;
+        if (isCorrect) {
+          state.score++;
+          state.streak++;
+          if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+          earnedPts = (state.hintUsedCurrent ? 7 : 10) + Math.min(10, (state.streak - 1) * 2);
+          state.points += earnedPts;
+          AudioFX.correct(state.streak);
+          $('game-owl-container').innerHTML = renderOwlSVG('happy');
+          Particles.burst(state.streak >= 3 ? 44 : 24, 0.38);
+          $('hud-score').classList.remove('pulse-star');
+          void $('hud-score').offsetWidth;
+          $('hud-score').classList.add('pulse-star');
+        } else {
+          state.streak = 0;
+          AudioFX.wrong();
+          $('game-owl-container').innerHTML = renderOwlSVG('sad');
+        }
+
+        // Enregistrer dans le journal
+        state.resultsLog.push({
+          question: q,
+          chosenLabel: chosen.label,
+          chosenValue: chosen.value,
+          isCorrect,
+          usedHint: state.hintUsedCurrent
+        });
+
+        // Mise à jour HUD
+        $('hud-score').textContent = String(state.score);
+        $('hud-points').textContent = `${state.points} pts`;
+        if (state.streak >= 2) {
+          $('hud-streak').textContent = `${state.streak} de suite`;
+          $('hud-streak-pill').classList.remove('hidden');
+          $('hud-streak-pill').classList.add('flex');
+        } else {
+          $('hud-streak-pill').classList.add('hidden');
+          $('hud-streak-pill').classList.remove('flex');
+        }
+        renderProgressDots();
+
+        // Révéler la solution sur le modèle visuel SVG
+        updateVisualContainer(q, true);
+
+        // Afficher la rétroaction pédagogique immédiate
+        const panel = $('feedback-panel');
+        panel.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-300', 'text-emerald-950', 'bg-rose-50', 'border-rose-300', 'text-rose-950');
+        const ptsBadge = $('fb-points-badge');
+
+        if (isCorrect) {
+          panel.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-950');
+          $('fb-icon').textContent = state.streak >= 3 ? '🎉' : '✅';
+          const kudos = state.streak >= 5
+            ? 'Incroyable série !'
+            : state.streak >= 3
+              ? 'Bravo, tu es en feu !'
+              : pick(['Exact ! Bravo !', 'Super travail !', 'Magnifique !', 'Bien joué !']);
+          $('fb-title').textContent = kudos;
+          $('fb-explanation').textContent = q.explanation;
+          ptsBadge.textContent = `+${earnedPts} pts`;
+          ptsBadge.className = 'ml-auto px-2.5 py-0.5 rounded-full bg-emerald-200 text-emerald-900 text-xs font-display font-semibold';
+          ptsBadge.classList.remove('hidden');
+        } else {
+          panel.classList.add('bg-rose-50', 'border-rose-300', 'text-rose-950');
+          $('fb-icon').textContent = '🌟';
+          $('fb-title').textContent = `Presque ! La bonne réponse est : ${q.answerText}`;
+          let extra = '';
+          if (q.typeLabel === 'Équivalence' && typeof chosen.value === 'number') {
+            extra = ` (Tu as choisi ${chosen.label}, qui vaut ${chosen.value}.) `;
+          }
+          $('fb-explanation').textContent = `${extra}${q.explanation}`;
+          ptsBadge.classList.add('hidden');
+        }
+
+        // Afficher la famille d'opérations si applicable
+        const famBox = $('fb-family-container');
+        if (q.family) {
+          famBox.classList.remove('hidden');
+          famBox.innerHTML = VisualModels.renderFactFamily(q.family);
+        } else {
+          famBox.classList.add('hidden');
+        }
+
+        const isLast = state.index === state.questions.length - 1;
+        $('btn-next-label').textContent = isLast ? 'Voir mes résultats 🏆' : 'Question suivante';
+
+        // Focus doux et défilement si nécessaire sur petit écran
+        if (window.innerWidth < 768) {
+          setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+        }
+      }
+
+      /* ----- Passer à la question suivante ----- */
+      function handleNext() {
+        if (state.phase !== 'FEEDBACK') return;
+        AudioFX.unlock();
+        AudioFX.click();
+
+        if (state.index + 1 < state.questions.length) {
+          state.index++;
+          renderQuestion();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          showResults();
+        }
+      }
+
+      /* ----- Écran de résultats & Bilan PFEQ ----- */
+      function showResults() {
+        stopTimer();
+        state.phase = 'RESULTS';
+        showScreen('RESULTS');
+
+        const total = state.questions.length;
+        const pct = total > 0 ? Math.round((state.score / total) * 100) : 0;
+
+        let stars = 1;
+        let title = 'Beau parcours dans la neige !';
+        let subtitle = 'Continue à t’entraîner : chaque défi te rend plus rapide et plus sûr de toi.';
+        if (pct === 100) {
+          stars = 3;
+          title = 'Score parfait ! Champion des neiges !';
+          subtitle = 'Quelle maîtrise exceptionnelle des tables et des stratégies de calcul mental !';
+        } else if (pct >= 80) {
+          stars = 3;
+          title = 'Bravissimo ! Tu atteins le chalet !';
+          subtitle = 'Tu maîtrises très bien les concepts du 2e cycle. Tu peux être fier de toi !';
+        } else if (pct >= 60) {
+          stars = 2;
+          title = 'Très bel effort !';
+          subtitle = 'Tu progresses vite ! Revois les quelques questions manquées pour devenir invincible.';
+        }
+
+        $('res-mode-badge').textContent = state.isRemediation
+          ? '🎯 Session de révision terminée'
+          : '🏡 Tu es arrivé au chalet d’hiver !';
+        $('res-owl-container').innerHTML = renderOwlSVG(pct >= 60 ? 'celebrate' : 'happy');
+        $('res-stars').innerHTML = [1, 2, 3].map((i) =>
+          `<span class="${i <= stars ? 'opacity-100 drop-shadow-md' : 'opacity-25 grayscale'}">⭐</span>`
+        ).join('');
+        $('res-title').textContent = title;
+        $('res-subtitle').textContent = subtitle;
+
+        $('res-score').textContent = `${state.score} / ${total}`;
+        $('res-points').textContent = String(state.points);
+        $('res-streak').textContent = String(state.maxStreak);
+        $('res-time-hints').textContent = `${formatTime(state.elapsedSec)} • ${state.hintsUsed}💡`;
+
+        if (!state.isRemediation && total === 20) {
+          const isRecord = saveBest(state.score, total, state.points);
+          if (isRecord) showToast('🏆 Nouveau record personnel !', 'success');
+        }
+
+        if (pct >= 60) {
+          AudioFX.victory();
+          Particles.bigCelebration();
+        } else {
+          AudioFX.correct(3);
+          Particles.burst(28, 0.3);
+        }
+
+        // Bilan par notion PFEQ
+        const cats = [
+          { id: 'add', label: 'Additions (+)', bar: 'bg-emerald-500' },
+          { id: 'sub', label: 'Soustractions (−)', bar: 'bg-rose-500' },
+          { id: 'mul', label: 'Multiplications (×)', bar: 'bg-sky-500' },
+          { id: 'div', label: 'Divisions (÷)', bar: 'bg-amber-500' }
+        ];
+        const barsEl = $('res-mastery-bars');
+        barsEl.innerHTML = '';
+        cats.forEach((c) => {
+          const items = state.resultsLog.filter((r) => r.question.catId === c.id);
+          if (items.length === 0) return;
+          const ok = items.filter((r) => r.isCorrect).length;
+          const cpct = Math.round((ok / items.length) * 100);
+          barsEl.innerHTML += `
+            <div>
+              <div class="flex justify-between items-baseline text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                <span>${c.label}</span>
+                <span>${ok} / ${items.length} (${cpct}%)</span>
+              </div>
+              <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full ${c.bar} rounded-full transition-all duration-700" style="width:${cpct}%"></div>
+              </div>
+            </div>
+          `;
+        });
+
+        // Journal des erreurs
+        const mistakes = state.resultsLog.filter((r) => !r.isCorrect);
+        const mSec = $('res-mistakes-section');
+        const mList = $('res-mistakes-list');
+        const retryBtn = $('btn-retry-mistakes');
+
+        if (mistakes.length > 0) {
+          mSec.classList.remove('hidden');
+          mList.classList.add('hidden');
+          $('res-mistakes-chevron').textContent = '▼';
+          $('res-mistakes-title').textContent = `🔎 Revoir mes ${mistakes.length} erreur${mistakes.length > 1 ? 's' : ''}`;
+          mList.innerHTML = mistakes.map((m) => `
+            <div class="rounded-xl bg-white border border-rose-200 p-3 text-xs sm:text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-1 font-display font-bold text-slate-900">
+                <span>${esc(m.question.prompt)}</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px]">${esc(m.question.category)}</span>
+              </div>
+              <p class="mt-1 font-bold text-rose-700">Ta réponse : ${esc(m.chosenLabel)}</p>
+              <p class="font-bold text-emerald-700">Bonne réponse : ${esc(m.question.answerText)}</p>
+              <p class="mt-1 text-slate-600 font-semibold">${esc(m.question.explanation)}</p>
+            </div>
+          `).join('');
+
+          retryBtn.classList.remove('hidden');
+          $('btn-retry-mistakes-label').textContent = `Pratiquer mes ${mistakes.length} erreur${mistakes.length > 1 ? 's' : ''}`;
+        } else {
+          mSec.classList.add('hidden');
+          retryBtn.classList.add('hidden');
+        }
+      }
+
+      /* -------------------------------------------------------------------
+         8. ATTACHEMENT DES ÉVÉNEMENTS (SOURIS, TACTILE & CLAVIER)
+         ------------------------------------------------------------------- */
+      function bindEvents() {
+        // Sélection du mode sur l'accueil
+        document.querySelectorAll('.mode-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            AudioFX.unlock();
+            AudioFX.click();
+            state.mode = pill.dataset.mode;
+            document.querySelectorAll('.mode-pill').forEach((p) => {
+              p.dataset.active = String(p === pill);
+            });
+          });
+        });
+
+        // Toggles accueil
+        $('opt-visual').addEventListener('click', () => {
+          state.showVisual = !state.showVisual;
+          updateOptionToggles();
+          AudioFX.click();
+        });
+        $('opt-sound').addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          updateOptionToggles();
+          if (state.soundOn) AudioFX.click();
+        });
+        $('opt-timer').addEventListener('click', () => {
+          state.timerEnabled = !state.timerEnabled;
+          updateOptionToggles();
+          AudioFX.click();
+        });
+
+        // Démarrer
+        $('btn-start').addEventListener('click', () => startSession(null, false));
+
+        // Contrôles pendant la partie
+        $('btn-hint').addEventListener('click', handleHint);
+        $('btn-next').addEventListener('click', handleNext);
+
+        $('btn-toggle-visual-game').addEventListener('click', () => {
+          state.showVisual = !state.showVisual;
+          updateOptionToggles();
+          AudioFX.click();
+          const q = state.questions[state.index];
+          if (q) updateVisualContainer(q, state.phase === 'FEEDBACK');
+          showToast(state.showVisual ? 'Modèles visuels affichés' : 'Modèles visuels masqués');
+        });
+
+        $('btn-toggle-sound-game').addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          updateOptionToggles();
+          if (state.soundOn) AudioFX.click();
+          showToast(state.soundOn ? 'Son activé' : 'Son coupé');
+        });
+
+        $('btn-restart-game').addEventListener('click', () => {
+          AudioFX.click();
+          openConfirm(
+            'Recommencer une nouvelle partie ?',
+            'Ta progression actuelle sera remplacée par 20 nouvelles questions.',
+            () => startSession(null, false)
+          );
+        });
+
+        $('btn-home-game').addEventListener('click', () => {
+          AudioFX.click();
+          openConfirm(
+            'Retourner à l’accueil ?',
+            'La partie en cours sera arrêtée.',
+            () => {
+              stopTimer();
+              state.phase = 'MENU';
+              showScreen('MENU');
+            }
+          );
+        });
+
+        // Résultats
+        $('btn-toggle-mistakes').addEventListener('click', () => {
+          const list = $('res-mistakes-list');
+          const hidden = list.classList.toggle('hidden');
+          $('res-mistakes-chevron').textContent = hidden ? '▼' : '▲';
+        });
+
+        $('btn-retry-mistakes').addEventListener('click', () => {
+          const missedQs = state.resultsLog
+            .filter((r) => !r.isCorrect)
+            .map((r) => ({ ...r.question, choices: shuffle(r.question.choices) }));
+          if (missedQs.length > 0) startSession(missedQs, true);
+        });
+
+        $('btn-play-again').addEventListener('click', () => startSession(null, false));
+        $('btn-back-menu').addEventListener('click', () => {
+          AudioFX.click();
+          state.phase = 'MENU';
+          showScreen('MENU');
+        });
+
+        // Modale confirmation
+        $('modal-cancel').addEventListener('click', closeConfirm);
+        $('modal-ok').addEventListener('click', () => {
+          const fn = state.modalAction;
+          closeConfirm();
+          if (typeof fn === 'function') fn();
+        });
+        $('modal-confirm').addEventListener('click', (e) => {
+          if (e.target === $('modal-confirm')) closeConfirm();
+        });
+
+        // Raccourcis clavier sécurisés
+        window.addEventListener('keydown', (e) => {
+          // Fermer modale avec Échap
+          if (!$('modal-confirm').classList.contains('hidden')) {
+            if (e.key === 'Escape') closeConfirm();
+            return;
+          }
+
+          if (state.phase === 'QUESTION') {
+            const key = e.key.toLowerCase();
+            if (['1', '2', '3', '4'].includes(key)) {
+              e.preventDefault();
+              handleAnswer(Number(key) - 1);
+            } else if (['a', 'b', 'c', 'd'].includes(key)) {
+              e.preventDefault();
+              handleAnswer(['a', 'b', 'c', 'd'].indexOf(key));
+            } else if (key === 'h') {
+              e.preventDefault();
+              handleHint();
+            }
+          } else if (state.phase === 'FEEDBACK') {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleNext();
+            }
+          }
+        });
+      }
+
+      /* -------------------------------------------------------------------
+         9. INITIALISATION SÉCURISÉE AU CHARGEMENT
+         ------------------------------------------------------------------- */
+      window.addEventListener('load', () => {
+        try {
+          $('menu-owl-container').innerHTML = renderOwlSVG('idle');
+          updateOptionToggles();
+          renderMenuBest();
+          bindEvents();
+          Particles.start();
+        } catch (err) {
+          console.error('Erreur d’initialisation :', err);
+          showToast('Un problème mineur est survenu, recharge la page.', 'warn');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
